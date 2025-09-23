@@ -1,0 +1,3 @@
+import 'package:flutter/foundation.dart';
+
+const String tkn = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU3OTk5MzU4LCJpYXQiOjE3NTc5MTI5NTgsImp0aSI6IjA2NjZkMTJiOTA2YzQyN2JhZGYzOTU1MmU1Y2M5ZGQxIiwidXNlcl9pZCI6IjkifQ.ELtBcy8WqhBuMRhkes4tmiME54MJLdOKZd6xqPNQuiU';

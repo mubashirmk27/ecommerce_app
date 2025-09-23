@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/Home_page.dart';
-import 'package:flutter_ecommerce_app/alert_Screen.dart';
-import 'package:flutter_ecommerce_app/build_flashy_flashytabbar_widget.dart';
+
+import 'package:flutter_ecommerce_app/screen/alert_Screen.dart';
 import 'package:flutter_ecommerce_app/profilScreen.dart';
-import 'package:flutter_ecommerce_app/wishlist_screen.dart';
+import 'package:flutter_ecommerce_app/screen/wishlist_screen.dart';
 
 
 class BuildHomeMenu extends StatefulWidget {
@@ -25,10 +25,12 @@ class _BuildHomeMenuState extends State<BuildHomeMenu> {
     WishlistScreen(),
     AlertScreen(),
     Profilscreen(),
+  
   ];
   @override
   void initState() {
     super.initState();
+    
   }
   @override
   Widget build(BuildContext context) {
@@ -87,6 +89,7 @@ class _BuildHomeMenuState extends State<BuildHomeMenu> {
                 activeIcon: Icon(Icons.person, size: 24),
                 label: 'Profile',
               ),
+              
             ],
           ),
       

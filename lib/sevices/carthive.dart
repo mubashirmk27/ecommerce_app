@@ -1,0 +1,61 @@
+import 'package:hive/hive.dart';
+part 'carthive.g.dart'; 
+
+@HiveType(typeId: 0)
+class CartItem {
+  @HiveField(0)
+  final int productId;
+  
+  @HiveField(1)
+  final String productName;
+  
+  @HiveField(2)
+  final double price;
+  
+  @HiveField(3)
+  final String imageUrl;
+  
+  @HiveField(4)
+  int quantity;
+  
+  @HiveField(5)
+  final DateTime addedAt;
+  
+  @HiveField(6)
+  bool syncedWithApi;
+
+   
+  @HiveField(7) // new field
+  int? key; 
+  
+  @HiveField(8) // NEW FIELD: Store the cart ID from API
+  int? cartId;
+
+  @HiveField(9)
+double amount;
+
+  CartItem({
+    required this.productId,
+    required this.productName,
+    required this.price,
+    required this.imageUrl,
+    required this.quantity,
+    required this.addedAt,
+    this.syncedWithApi = false,
+    this.cartId,
+    
+    
+  }): amount = price * quantity; 
+
+  double get totalPrice => price * quantity;
+
+  Map<String, dynamic> toApiMap() {
+    return {
+     
+      'product': productId,
+      'quantity': quantity,
+      'price': price,
+      'amount': (price * quantity).toStringAsFixed(2),
+    };
+  }
+}
