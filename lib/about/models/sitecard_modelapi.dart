@@ -1,51 +1,37 @@
-class SiteCardModel {
+class SiteCard {
   final int id;
-  final SiteCardImage image;
-  final String imageType;
+  final String image;
   final String name;
-  final String expireDate;
+  final DateTime expireDate;
   final bool isThirdParty;
 
-  SiteCardModel({
+  SiteCard({
     required this.id,
     required this.image,
-    required this.imageType,
     required this.name,
     required this.expireDate,
     required this.isThirdParty,
   });
 
-  factory SiteCardModel.fromJson(Map<String, dynamic> json) {
-    return SiteCardModel(
+  // JSON → Model
+  factory SiteCard.fromJson(Map<String, dynamic> json) {
+    return SiteCard(
       id: json['id'],
-      image: SiteCardImage.fromJson(json['image']),
-      imageType: json['image_type'],
+      image: json['image'],
       name: json['name'],
-      expireDate: json['expire_date'],
+      expireDate: DateTime.parse(json['expire_date']),
       isThirdParty: json['is_thirdparty'],
     );
   }
-}
 
-class SiteCardImage {
-  final String name;
-  final String originalName;
-  final String link;
-  final String type;
-
-  SiteCardImage({
-    required this.name,
-    required this.originalName,
-    required this.link,
-    required this.type,
-  });
-
-  factory SiteCardImage.fromJson(Map<String, dynamic> json) {
-    return SiteCardImage(
-      name: json['name'],
-      originalName: json['originalName'],
-      link: json['link'],
-      type: json['type'],
-    );
+  // Model → JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'image': image,
+      'name': name,
+      'expire_date': expireDate.toIso8601String(),
+      'is_thirdparty': isThirdParty,
+    };
   }
 }

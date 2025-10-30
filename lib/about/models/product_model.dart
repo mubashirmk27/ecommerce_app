@@ -7,7 +7,7 @@ class Product {
   final String sdescription;
   final String details;
   final double price;
-  final String image;
+    String icon;
   final List<Batch> batch;
   final List<Cart> cart;
   final List<Combo> combo;
@@ -22,7 +22,7 @@ class Product {
     required this.sdescription,
     required this.details,
     required this.price,
-    required this.image,
+    required this.icon,
     required this.batch,
     required this.cart,
     required this.combo,
@@ -41,9 +41,10 @@ class Product {
       price: (json['price'] is int)
           ? (json['price'] as int).toDouble()
           : double.tryParse(json['price'].toString()) ?? 0.0,
-      image: (json['img'] != null && json['img'] is List && json['img'].isNotEmpty)
-          ? '$BASE_URL${json['img'][0]}'
-          : '',
+ icon: (json['icon'] != null)
+    ? '$image_URL${json['icon']}'  // prepend base URL if needed
+    : '',
+
       batch: (json['batch'] as List<dynamic>?)
               ?.map((b) => Batch.fromJson(b))
               .toList() ??
@@ -118,6 +119,7 @@ class Cart {
   final NestedProduct? product;
   final CartUser? user;
   final Unit? unit;
+  final Batch? batch;
 
   Cart({
     required this.id,
@@ -127,6 +129,7 @@ class Cart {
     this.product,
     this.user,
     this.unit,
+    this.batch,
   });
 
   factory Cart.fromJson(Map<String, dynamic> json) {
@@ -140,6 +143,7 @@ class Cart {
           : null,
       user: json['user'] != null ? CartUser.fromJson(json['user']) : null,
       unit: json['unit'] != null ? Unit.fromJson(json['unit']) : null,
+       batch: json['batch'] != null ? Batch.fromJson(json['batch']) : null,
 );
 }
 }
@@ -202,29 +206,28 @@ class Wishlist {
 class NestedProduct {
   final int id;
   final String alias;
-  final String image;   // ✅ add image
+  final String icon;
 
   NestedProduct({
     required this.id,
     required this.alias,
-    required this.image,
+    required this.icon,
   });
 
-  factory NestedProduct.fromJson(Map<String, dynamic> json) {
-    String img = '';
-    if (json['img'] != null && json['img'] is List && json['img'].isNotEmpty) {
-      img = '$BASE_URL${json['img'][0]}';
-    } else if (json['image'] != null) {
-      img = json['image']; // in case API directly gives "image"
-    }
-
+ factory NestedProduct.fromJson(Map<String, dynamic> json) {
+ final imageUrl = (json['icon'] != null && json['icon'].toString().isNotEmpty)
+        ? (json['icon'].toString().startsWith('http')
+            ? json['icon'] // already a full URL
+            : '$image_URL${json['icon']}') // relative path → add base URL
+        : 'https://via.placeholder.com/150'; // fallback placeholder
     return NestedProduct(
-      id: json['id'],
+      id: json['id'] ?? 0,
       alias: json['alias'] ?? '',
-      image: img,
+      icon: imageUrl, // ✅ use variable
     );
   }
 }
+
 
 
 class NestedCombo {

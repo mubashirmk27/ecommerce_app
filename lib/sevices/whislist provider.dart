@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_ecommerce_app/about/models/product_model.dart';
 
 import 'package:flutter_ecommerce_app/sevices/whishlistservice.dart';
+import 'package:flutter_ecommerce_app/token.dart';
 
 class WishlistProvider with ChangeNotifier {
   final WishlistService _wishlistService = WishlistService();
   
-  final String token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU4NjA2MDAzLCJpYXQiOjE3NTg1MTk2MDMsImp0aSI6ImMwMjYwYjk5OTQxNjQ0Nzc5NjRhYzEzYTI5ZmJhMWRiIiwidXNlcl9pZCI6IjE2In0.MDK_1C85Y2vUyiSzyPVk6168NfPzQWfPjqyPIkyOV9s";
+  final String token = tkn;
 
   Set<int> _wishlistedProductIds = {};
   Set<int> get wishlistedProductIds => _wishlistedProductIds;

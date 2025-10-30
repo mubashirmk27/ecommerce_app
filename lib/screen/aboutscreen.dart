@@ -1,6 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/about/models/about%20_service%20model.dart';
-
+import 'package:flutter_ecommerce_app/secrets.dart';
 import 'package:flutter_ecommerce_app/sevices/about_serviceApi.dart';
 
 class AboutPage extends StatefulWidget {
@@ -19,67 +20,187 @@ class _AboutPageState extends State<AboutPage> {
     _aboutFuture = AboutServiceApi().fetchAboutServices();
   }
 
+  String getImageUrl(String path) {
+    // Convert relative path to absolute
+    return "$BASE_URL$path";
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("About")),
-      body: FutureBuilder<List<AboutService>>(
-        future: _aboutFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Error: ${snapshot.error}',
-                style: const TextStyle(fontSize: 16, color: Colors.red),
-              ),
-            );
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text(
-                'No data found',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            );
-          }
-
-          final aboutList = snapshot.data!;
-          return ListView.builder(
-            itemCount: aboutList.length,
-            itemBuilder: (context, index) {
-              final about = aboutList[index];
-              return Card(
-                margin: const EdgeInsets.all(12),
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        about.title,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        about.description,
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ],
-                  ),
+      backgroundColor: const Color(0xFFF2F4F7),
+      appBar: AppBar(
+        leading: Icon(Icons.arrow_back,color: Colors.white,),
+        title: const Text(
+          "About Us",
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+       backgroundColor:  Color(0xFF2B2F73),
+        centerTitle: true,
+        elevation: 2,
+      ),
+      body:
+       Column(children: [
+        SizedBox(height: 40,),
+          FutureBuilder<List<AboutService>>(
+          future: _aboutFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.blue),
+              );
+            } else if (snapshot.hasError) {
+              return Center(
+                child: Text(
+                  'Error: ${snapshot.error}',
+                  style: const TextStyle(color: Colors.red),
                 ),
               );
-            },
-          );
-        },
-      ),
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              return const Center(
+                child: Text('No data available'),
+              );
+            }
+         
+            final about = snapshot.data!.first;
+         
+            // Collect image URLs (only non-empty ones)
+            final images = [about.img1, about.img2, about.img3]
+                .where((img) => img.isNotEmpty)
+                .map(getImageUrl)
+                .toList();
+         
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  // 🔹 Header Image Carousel (with responsive height)
+                  if (images.isNotEmpty)
+                    AspectRatio(
+                      aspectRatio: 16 / 9, // ✅ Keeps perfect 16:9 shape
+                      child: PageView.builder(
+                        itemCount: images.length,
+                        itemBuilder: (context, index) {
+                          return ClipRRect(
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(12),
+                              bottomRight: Radius.circular(12),
+                            ),
+                            child: CachedNetworkImage(
+                              imageUrl: images[index],
+                              fit: BoxFit.cover, // fills container nicely
+                              width: double.infinity,
+                              placeholder: (context, url) => Container(
+                                color: Colors.grey.shade200,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.blue,
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (context, url, error) => Container(
+                                color: Colors.grey.shade300,
+                                child: const Icon(Icons.broken_image, size: 40),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+         
+                  const SizedBox(height: 16),
+         
+                  // 🔹 Title
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text(
+                      about.title,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+         
+                  const Divider(thickness: 0.8),
+         
+                  // 🔹 Paragraphs
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (about.para1.isNotEmpty)
+                          Text(
+                            about.para1,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        if (about.para2.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            about.para2,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                        if (about.para3.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            about.para3,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+         
+                  // 🔹 Trust Badge
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 20),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.verified, color:  Color(0xFF2B2F73),),
+                        SizedBox(width: 8),
+                        Text(
+                          "Trusted by millions of customers",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color:  Color(0xFF2B2F73),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+                       ),
+       ]
+       ),
+       
     );
   }
 }

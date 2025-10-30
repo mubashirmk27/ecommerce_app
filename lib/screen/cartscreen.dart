@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/about/models/product_model.dart';
+import 'package:flutter_ecommerce_app/screen/checkout_screen.dart';
 import 'package:flutter_ecommerce_app/sevices/carthive.dart';
 import 'package:flutter_ecommerce_app/sevices/cartsevice.dart';
+import 'package:flutter_ecommerce_app/token.dart';
 import 'package:hive/hive.dart';
 
 class CartScreen extends StatefulWidget {
@@ -29,10 +31,11 @@ class _CartScreenState extends State<CartScreen> {
               quantity: item.quantity,
               price: item.price,
               amount: item.amount,
+
               product: NestedProduct(
                 id: item.productId,
                 alias: item.productName,
-                image: item.imageUrl,
+                icon: item.imageUrl,
               ),
             ))
         .toList();
@@ -170,11 +173,11 @@ class _CartScreenState extends State<CartScreen> {
       height: 80,
       decoration:
           BoxDecoration(borderRadius: BorderRadius.circular(8), color: Colors.grey[200]),
-      child: item.product != null && item.product!.image.isNotEmpty
+      child: item.product != null && item.product!.icon.isNotEmpty
           ? ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: CachedNetworkImage(
-                imageUrl: item.product!.image,
+                imageUrl: item.product!.icon,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Center(
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -253,21 +256,36 @@ class _CartScreenState extends State<CartScreen> {
                       fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green[700])),
             ],
           ),
-          SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => print('Proceeding to checkout'),
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: Color(0xFF2B2F73),
-              ),
-              child: Text('Proceed to Checkout',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-            ),
-          ),
-        ],
+          SizedBox(height: 12),
+         SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: () {
+      // Navigate to CheckoutScreen
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) =>  CheckoutScreen(  cartItems: _cartItems,
+                    totalAmount: totalAmount,)),
+      );
+    },
+    style: ElevatedButton.styleFrom(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10), // ✅ Correct
       ),
+      backgroundColor: Color(0xFF2B2F73),
+    ),
+    child: Text(
+      'Proceed to Checkout',
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        color: Colors.white,
+      ),
+    ),
+  ),
+),
+        ]
+      )
     );
-  }
-}
+  }}

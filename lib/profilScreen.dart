@@ -4,7 +4,6 @@ import 'package:flutter_ecommerce_app/screen/aboutscreen.dart';
 
 
 import 'package:flutter_ecommerce_app/colortheme.dart';
-import 'package:flutter_ecommerce_app/screen/site_feedbackscreen.dart';
 
 
 class Profilscreen extends StatefulWidget {
@@ -112,14 +111,14 @@ class _ProfilscreenState extends State<Profilscreen> {
   onTap: () {},
 ),
 
-const SizedBox(height: 10),
-buildProfileOption(
-  icon: Icons.feedback, // Changed from info_outline
-  title: 'Site feedback',
-  onTap: () {
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>SiteFeedbackScreen()));
-  },
-),
+// const SizedBox(height: 10),
+// buildProfileOption(
+//   icon: Icons.feedback, // Changed from info_outline
+//   title: 'Site feedback',
+//   onTap: () {
+//     Navigator.push(context, MaterialPageRoute(builder: (context)=>SiteFeedbackScreen()));
+//   },
+// ),
 const SizedBox(height: 10),
 buildProfileOption(
   icon: Icons.info_outline, // Still suitable for "About"

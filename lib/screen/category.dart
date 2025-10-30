@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_ecommerce_app/sevices/categoryapi.dart';
+
 import 'package:flutter_ecommerce_app/about/models/categorymodelapi.dart';
+import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/categoryapi.dart';
+import 'package:flutter_ecommerce_app/token.dart';
 
 class CategoryProductScreen extends StatefulWidget {
   final String categoryName;
@@ -16,7 +19,7 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
   @override
   void initState() {
     super.initState();
-    EcommerceServices.setToken("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU2NzkwMzM3LCJpYXQiOjE3NTY3MDM5MzcsImp0aSI6IjY3NjI3YWY0MzAxZjRiY2RiYmI5OGIzOGEzNjYxM2JjIiwidXNlcl9pZCI6IjkifQ.GVynVe2PGX94cpwz7cZDAnMUmXLHFnvjc5RQw5Se-z4");
+    EcommerceServices.setToken(tkn);
   
     _futureProducts = _getProductsForCategory(widget.categoryName);
   }
@@ -39,7 +42,7 @@ Future<List<CategoryModel>> _getProductsForCategory(String category) {
     case 'beautyandgrooming':
       return EcommerceServices.fetchBeuty();
     case 'supplements':
-      return EcommerceServices.fetchsuppliments();
+      return EcommerceServices.fetchSuppliments();
     default:
       print('Unknown category: $category');
       return Future.value([]);
@@ -93,7 +96,7 @@ Future<List<CategoryModel>> _getProductsForCategory(String category) {
               ),
             );
           }
-
+           
           final products = snapshot.data!;
           return GridView.builder(
             padding: const EdgeInsets.all(12),
@@ -106,6 +109,12 @@ Future<List<CategoryModel>> _getProductsForCategory(String category) {
             itemCount: products.length,
             itemBuilder: (context, index) {
               final product = products[index];
+            final fullImageUrl = product.fullImageUrl;
+
+print('🖼️ Product Name: ${product.name}');
+
+print('🔹 Full Image URL: $fullImageUrl');
+print('--------------------------------');
               return Card(
                 elevation: 4,
                 shape: RoundedRectangleBorder(
@@ -122,7 +131,8 @@ Future<List<CategoryModel>> _getProductsForCategory(String category) {
                                 top: Radius.circular(12),
                               ),
                               child: Image.network(
-                                product.icon!.fullUrl, 
+                              fullImageUrl,
+
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(

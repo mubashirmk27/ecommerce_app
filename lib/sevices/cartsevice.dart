@@ -30,18 +30,37 @@ class CartService {
 
   // Add item to cart (local + API)
   static Future<void> addToCart({
-    required String token,
-    required CartItem cartItem,
-    required int userId,
-  }) async {
+  required String token,
+  required CartItem cartItem,
+  required int userId,
+}) async {
+  // check if item already exists
+  
+  final existingKey = _cartBox.keys.firstWhere(
+    (key) => _cartBox.get(key)?.productId == cartItem.productId,
+    orElse: () => null,
+  );
+
+  if (existingKey != null) {
+    //  update existing
+    final existingItem = _cartBox.get(existingKey)!;
+    existingItem.quantity += cartItem.quantity;
+    existingItem.amount = existingItem.price * existingItem.quantity;
+    await _cartBox.put(existingKey, existingItem);
+  } else {
+    // add new
     final int key = await _cartBox.add(cartItem);
     cartItem.key = key;
-
-    await _syncCartWithApi(token, userId);
   }
+
+  // sync with API
+  await _syncCartWithApi(token, userId);
+}
+
 
   // Sync local cart with API
   static Future<void> _syncCartWithApi(String token, int userId) async {
+    
     final cartMap = _cartBox.toMap();
     final unsyncedItems =
         cartMap.entries.where((entry) => !entry.value.syncedWithApi).toList();
@@ -54,14 +73,16 @@ class CartService {
   }
 
   // API call to add to cart
-  static Future<void> _addToCartApi(
-      String token, CartItem item, int userId) async {
+ static Future<void> _addToCartApi(String token, CartItem item, int userId) async {
+  try {
     final body = {
       "product": item.productId,
       "user": userId,
       "quantity": item.quantity,
       "price": item.price.toString(),
       "amount": (item.price * item.quantity).toStringAsFixed(2),
+    
+    
     };
 
     final response = await _dio.post(
@@ -71,14 +92,35 @@ class CartService {
     );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('API error: ${response.statusCode}');
+      print('⚠️ API error: ${response.statusCode}');
     }
-  }
 
-  // Get total cart count
+  } on DioException catch (e) {
+    if (e.type == DioExceptionType.connectionError) {
+      print('⚠️ Bad response from server: ${e.response?.statusCode}');
+    } else if (e.type == DioExceptionType.connectionTimeout) {
+      print('⏳ Connection timed out while adding to cart.');
+    } else if (e.type == DioExceptionType.receiveTimeout) {
+      print('⏳ Server took too long to respond while adding to cart.');
+    } else if (e.type == DioExceptionType.badResponse) {
+      print('⚠️ Bad response from server: ${e.response?.statusCode}');
+    } else {
+      print('❌ Dio error: ${e.message}');
+    }
+  } catch (e) {
+    print('❌ Unknown error while adding to cart: $e');
+  }
+}
+
+  // Get  cart count
   static int getCartItemCount() {
     return _cartBox.values.fold(0, (sum, item) => sum + item.quantity);
   }
+ // Get  total cart count
+   static int gettotalCartItemCount() {
+    return _cartBox.values.fold(0, (sum, CartItem) => CartItem.productId);
+  }
+
 
   // Get total cart amount
   static double getCartTotal() {
@@ -99,6 +141,7 @@ class CartService {
     (key) => _cartBox.get(key)?.productId == cartItemId,
     orElse: () => null,
   );
+
   if (itemKey != null) await _cartBox.delete(itemKey);
 
   try {
@@ -107,11 +150,23 @@ class CartService {
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
   } on DioException catch (e) {
-    if (e.response?.statusCode == 404) {
-      print('Item not found on server, skipped');
+    if (e.type == DioExceptionType.connectionError) {
+      print('🚫 Cannot connect to server while deleting cart item.');
+    } else if (e.type == DioExceptionType.connectionTimeout) {
+      print('⏳ Connection timed out while deleting cart item.');
+    } else if (e.type == DioExceptionType.receiveTimeout) {
+      print('⏳ Server took too long to respond while deleting cart item.');
+    } else if (e.type == DioExceptionType.badResponse) {
+      if (e.response?.statusCode == 404) {
+        print('Item not found on server, skipped.');
+      } else {
+        print('⚠️ Bad response from server: ${e.response?.statusCode}');
+      }
     } else {
-      rethrow;
+      print('❌ Dio error while deleting cart item: ${e.message}');
     }
+  } catch (e) {
+    print('❌ Unknown error while deleting cart item: $e');
   }
 }
 

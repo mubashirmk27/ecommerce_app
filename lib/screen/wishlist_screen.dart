@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart' show CachedNetworkImage;
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/about/models/product_model.dart';
 import 'package:flutter_ecommerce_app/screen/build_homemenuwidget.dart';
@@ -203,27 +204,31 @@ class _WishlistScreenState extends State<WishlistScreen> {
                     itemCount: _wishlistItems.length,
                     itemBuilder: (context, index) {
                       
-                      final item = _wishlistItems[index];
-                      final nestedProduct = item.product;
-                      
-                      if (nestedProduct == null) return SizedBox();
+                     final item = _wishlistItems[index];
+final product = item.product;
 
-                      // Get the actual price from our stored prices
-                      final double price = _productPrices[nestedProduct.id] ?? 0.0;
-                      final double oldPrice = price * 1.2;
-                      final imageUrl = nestedProduct.image.isNotEmpty
-                         ? nestedProduct.image
-                     : "https://picsum.photos/200/200?random=$index";
-                     
-                        print("🖼 Wishlist Image URL: $imageUrl");
-                    
-                     return GestureDetector(
-                       onTap: () {
+if (product == null) return SizedBox();
+
+// Get the actual price
+final double price = _productPrices[product.id] ?? 0.0;
+final double oldPrice = price * 1.2;
+final imageUrl = (product.icon.isNotEmpty)
+    ? product.icon   // already full URL from NestedProduct
+    : 'https://via.placeholder.com/150';
+
+    
+ debugPrint('Image URL: $imageUrl');
+print('Icon value: ${product.icon}');
+
+
+       
+         return GestureDetector(
+          onTap: () {
     // Navigate to ProductScreen
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ProductScreen(productId: nestedProduct.id),
+        builder: (context) => ProductScreen(productId: product.id,),
       ),
     );
   },
@@ -234,17 +239,25 @@ class _WishlistScreenState extends State<WishlistScreen> {
                            child: Row(
                              children: [
                                // Image
-                               Container(
-                                 width: 100, // Adjust as needed
-                                 height: 100,
-                                 decoration: BoxDecoration(
-                                   borderRadius: BorderRadius.circular(8),
-                                   image: DecorationImage(
-                                     image: NetworkImage(imageUrl),
-                                     fit: BoxFit.cover,
-                                   ),
-                                 ),
-                               ),
+                             Container(
+  width: 100,
+  height: 100,
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(8),
+    color: Colors.grey[200],
+  ),
+  child: ClipRRect(
+  borderRadius: BorderRadius.circular(8),
+  child: CachedNetworkImage(
+  imageUrl: imageUrl,
+  placeholder: (context, url) => Center(child: CircularProgressIndicator()),
+  errorWidget: (context, url, error) => Icon(Icons.broken_image),
+  fit: BoxFit.cover,
+)
+
+)
+
+),
                                SizedBox(width: 12),
                                // Product info
                                Expanded(
@@ -252,13 +265,13 @@ class _WishlistScreenState extends State<WishlistScreen> {
                                    crossAxisAlignment: CrossAxisAlignment.start,
                                    children: [
                                      Text(
-                                       nestedProduct.alias,
+                                       product.alias,
                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                        maxLines: 1,
                                        overflow: TextOverflow.ellipsis,
                                      ),
                                      SizedBox(height: 6),
-                                     Row(
+                                     Column(
                                        children: [
                                          Text(
                                            "₹${price.toStringAsFixed(2)}",
@@ -268,7 +281,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         fontWeight: FontWeight.bold,
                                            ),
                                          ),
-                                         SizedBox(width: 8),
+                                         SizedBox(width:  8),
                                          Text(
                                            "₹${oldPrice.toStringAsFixed(2)}",
                                            style: TextStyle(
@@ -286,7 +299,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                                ),
                                IconButton(
                                  icon: Icon(Icons.delete, color: Colors.grey),
-                                 onPressed: () => _removeFromWishlist(item.id, nestedProduct.id),
+                                 onPressed: () => _removeFromWishlist(item.id, product.id),
                                ),
                              ],
                            ),

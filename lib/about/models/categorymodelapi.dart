@@ -1,3 +1,5 @@
+import 'package:flutter_ecommerce_app/secrets.dart';
+
 class CategoryModel {
   final int id;
   final String name;
@@ -6,7 +8,7 @@ class CategoryModel {
   final String? alias;
   final String? slug;
   final int? groupUnder;
-  final CategoryModelIcon? icon;
+  final String? icon; // <-- just a string path
 
   CategoryModel({
     required this.id,
@@ -27,40 +29,15 @@ class CategoryModel {
       price: json['price'] != null ? (json['price'] as num).toDouble() : null,
       alias: json['alias'] as String?,
       slug: json['slug'] as String?,
-      groupUnder: json['group_under'] as int?,
-      icon: json['icon'] != null 
-          ? CategoryModelIcon.fromJson(json['icon']) 
-          : null,
-    );
-  }
-}
-class CategoryModelIcon {
-  final String name;
-  final String originalName;
-  final String link;
-  final String type;
-  final String base64;
-  final String url;
-
-  CategoryModelIcon({
-    required this.name,
-    required this.originalName,
-    required this.link,
-    required this.type,
-    required this.base64,
-    required this.url,
-  });
-
-  factory CategoryModelIcon.fromJson(Map<String, dynamic> json) {
-    return CategoryModelIcon(
-      name: json['name'] as String,
-      originalName: json['originalName'] as String,
-      link: json['link'] as String,
-      type: json['type'] as String,
-      base64: json['base64'] as String,
-      url: json['url'] ?? '', 
+      groupUnder: (json['group_under'] is Map)
+          ? json['group_under']['id'] as int?
+          : json['group_under'] as int?,
+      icon: json['icon'] as String?, // <-- get icon string directly
     );
   }
 
-  String get fullUrl => 'http://192.168.1.45:8000${link.replaceAll('\\', '/')}';
+  String get fullImageUrl {
+    if (icon == null || icon!.isEmpty) return '';
+    return '$image_URL${icon!.replaceAll('\\', '/')}';
+  }
 }

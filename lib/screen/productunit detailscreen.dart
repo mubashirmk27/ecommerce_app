@@ -8,6 +8,7 @@ import 'package:flutter_ecommerce_app/secrets.dart';
 import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 import 'package:flutter_ecommerce_app/sevices/carthive.dart';
 import 'package:flutter_ecommerce_app/sevices/cartsevice.dart';
+import 'package:flutter_ecommerce_app/token.dart';
 import 'package:http/http.dart' as http;
 
 class ProductScreen extends StatefulWidget {
@@ -29,7 +30,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
   // fallback token (you can replace or pass token via constructor)
   static const String _defaultToken =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU4NjA2MDAzLCJpYXQiOjE3NTg1MTk2MDMsImp0aSI6ImMwMjYwYjk5OTQxNjQ0Nzc5NjRhYzEzYTI5ZmJhMWRiIiwidXNlcl9pZCI6IjE2In0.MDK_1C85Y2vUyiSzyPVk6168NfPzQWfPjqyPIkyOV9s';
+     tkn;
 void _debugAuthStatus() async {
   final authService = AuthService();
   final isLoggedIn = await authService.isLoggedIn();
@@ -139,14 +140,18 @@ void _addToCart(Product product) async {
   }
 
   print("✅ User authenticated - ID: $userId");
+  
 
   // 3. Create the cart item
   final cartItem = CartItem(
     productId: product.id,
     productName: product.alias,
     price: product.price,
-    imageUrl: product.image.isNotEmpty ? product.image : 'https://picsum.photos/200/200?random=${product.id}',
+    imageUrl: product.icon.isNotEmpty ? product.icon : 'https://picsum.photos/200/200?random=${product.id}',
     quantity: _quantity,
+   
+     
+  
     addedAt: DateTime.now(),
     syncedWithApi: false,
   );
@@ -215,7 +220,7 @@ void _addToCart(Product product) async {
   Widget _buildImageCarousel(Product product) {
     // product.image might be single string; using dummy carousel if none
     final images = <String>[];
-    if (product.image.isNotEmpty) images.add(product.image);
+    if (product.icon.isNotEmpty) images.add(product.icon);
     // add dummy placeholders if none or to simulate multiple images
     if (images.isEmpty) {
       images.add('https://picsum.photos/800/600?random=${product.id}');
@@ -294,7 +299,7 @@ void _addToCart(Product product) async {
       ),
     );
   }
-Widget _buildRelatedProductsPlaceholder() {
+Widget _buildRelatedProductsPlaceholder(Product product) {
   return SizedBox(
     height: 180,
     child: ListView.separated(
@@ -315,16 +320,19 @@ Widget _buildRelatedProductsPlaceholder() {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  'https://picsum.photos/200/200?random=$index',
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover, // ensures the image covers the container
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.grey.shade200,
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.broken_image, size: 32),
-                  ),
-                ),
+  product.icon.isNotEmpty 
+      ? product.icon 
+      : 'https://picsum.photos/200/200?random=${product.id + index}',
+  width: double.infinity,
+  height: double.infinity,
+  fit: BoxFit.cover,
+  errorBuilder: (_, __, ___) => Container(
+    color: Colors.grey.shade200,
+    alignment: Alignment.center,
+    child: const Icon(Icons.broken_image, size: 32),
+  ),
+),
+
               ),
             ),
             const SizedBox(height: 8),
@@ -529,7 +537,7 @@ Widget _buildRelatedProductsPlaceholder() {
                           const SizedBox(height: 8),
                           const Text('Related Products', style: TextStyle(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
-                          _buildRelatedProductsPlaceholder(),
+                          _buildRelatedProductsPlaceholder(product),
       
                          
                         ],

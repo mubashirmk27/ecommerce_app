@@ -13,7 +13,7 @@ class AboutServiceApi {
 
   Future<List<AboutService>> fetchAboutServices() async {
     try {
-      final response = await _dio.get('/Home/about');
+      final response = await _dio.get('/Home/abouts');
       if (response.statusCode == 200 && response.data is List) {
         final List<dynamic> data = response.data;
         return data.map((item) => AboutService.fromJson(item)).toList();

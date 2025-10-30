@@ -12,7 +12,7 @@ class SiteCardService {
     ),
   );
 
- static Future<List<SiteCardModel>> fetchGroups(String token) async {
+ static Future<List<SiteCard>> fetchSiteCards(String token) async {
   try {
     print("🔑 Fetching site cards with token: $token");
 
@@ -27,7 +27,7 @@ class SiteCardService {
 
     if (response.statusCode == 200 && response.data is List) {
       final List<dynamic> data = response.data;
-      return data.map((item) => SiteCardModel.fromJson(item)).toList();
+      return data.map((item) => SiteCard.fromJson(item)).toList();
     } else {
       throw Exception('Unexpected response format: ${response.data}');
     }

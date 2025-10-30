@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/about/models/blogapimodel.dart';
+import 'package:flutter_ecommerce_app/about/models/site_feedback%20model.dart';
 import 'package:flutter_ecommerce_app/screen/cartscreen.dart';
+import 'package:flutter_ecommerce_app/screen/product_view_all.dart';
 
 import 'package:flutter_ecommerce_app/screen/productunit%20detailscreen.dart';
+import 'package:flutter_ecommerce_app/screen/videopalyer.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
 import 'package:flutter_ecommerce_app/sevices/blogview%20api.dart';
 
@@ -19,6 +22,7 @@ import 'package:flutter_ecommerce_app/about/models/compproductmodel.dart';
 import 'package:flutter_ecommerce_app/about/models/flair%20view%20apimodel.dart';
 
 import 'package:flutter_ecommerce_app/about/models/unsplashmodel.dart';
+import 'package:flutter_ecommerce_app/sevices/site_feedback%20api.dart';
 
 import 'package:flutter_ecommerce_app/sevices/unsplashservice.dart';
 import 'package:flutter_ecommerce_app/sevices/sitecard_api.dart';
@@ -35,6 +39,7 @@ import 'package:flutter_ecommerce_app/sevices/productunit_api.dart';
 import 'package:flutter_ecommerce_app/about/models/product_model.dart';
 import 'package:flutter_ecommerce_app/screen/wishlist_screen.dart';
 import 'package:flutter_ecommerce_app/sevices/whislist%20provider.dart';
+import 'package:flutter_ecommerce_app/token.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -49,15 +54,16 @@ class Homepage extends StatefulWidget {
 
 
 class _HomepageState extends State<Homepage> {
+
     int _cartItemCount = 0;
     int _currentCarouselIndex=0;
-  final String token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU4NjA2MDAzLCJpYXQiOjE3NTg1MTk2MDMsImp0aSI6ImMwMjYwYjk5OTQxNjQ0Nzc5NjRhYzEzYTI5ZmJhMWRiIiwidXNlcl9pZCI6IjE2In0.MDK_1C85Y2vUyiSzyPVk6168NfPzQWfPjqyPIkyOV9s";
+  final String token = tkn;
   late Future<List<Product>> _productFuture;
   late Future<List<SlideModel>> _slideFuture;
 //  final String token2="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU0OTgyMzI2LCJpYXQiOjE3NTQ4OTU5MjYsImp0aSI6ImYyNzI3MWRhOWQxMzQxNWFiMGE2YjBiZWUxZmQ0NGE2IiwidXNlcl9pZCI6IjgifQ.1bjkRV5NqSCdZEpR_dDzKaD_hvBwkSR8NzdmfhPw0RQ";
   late Future<List<SocialMediaIcon>> _socialIconsFuture;
 //  final String token3 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU0OTgyMzI2LCJpYXQiOjE3NTQ4OTU5MjYsImp0aSI6ImYyNzI3MWRhOWQxMzQxNWFiMGE2YjBiZWUxZmQ0NGE2IiwidXNlcl9pZCI6IjgifQ.1bjkRV5NqSCdZEpR_dDzKaD_hvBwkSR8NzdmfhPw0RQ"; 
-  late Future<List<SiteCardModel>> _siteCardFuture;
+  late Future<List<SiteFeedbackService>> _siteFeedbackFuture;
  // final String token4 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU0OTgyMzI2LCJpYXQiOjE3NTQ4OTU5MjYsImp0aSI6ImYyNzI3MWRhOWQxMzQxNWFiMGE2YjBiZWUxZmQ0NGE2IiwidXNlcl9pZCI6IjgifQ.1bjkRV5NqSCdZEpR_dDzKaD_hvBwkSR8NzdmfhPw0RQ";
    late Future<List<TrendingTag>> _trendingsiteFuture;
   //final String token5 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU0OTcyNDYyLCJpYXQiOjE3NTQ4ODYwNjIsImp0aSI6IjlhNWE5ZTRhZjllODQ4ZjZiOGM0NWNhMjQ4NThlYWNmIiwidXNlcl9pZCI6IjExIn0.UI0dPSfCOJTTwmvH1AReBA2G_MvATy17blWOKmxJLck";  
@@ -65,7 +71,9 @@ class _HomepageState extends State<Homepage> {
     late Future<List<ComboDetail>> _comboproductfuture;
     late Future<List< FlairModel>>_flairviewfuture;
     late Future<List<Blog>>_blogfuture;
-
+     late Future<List<SiteFeedback>> _feedbackFuture;
+    late Future<List<SiteCard>>_siteCardFuture;
+    
 
 @override
 void initState() {
@@ -74,24 +82,24 @@ void initState() {
   
    _slideFuture = SlideService().fetchSlides(token);
   _socialIconsFuture = SocialMediaService.fetchsocilmedia(token);
-  _siteCardFuture=SiteCardService.fetchGroups(token);
    _trendingsiteFuture=TrendingTagService.fetchTags(token);
    _embaddedVideofuture= VideobannerService.fetchVideobanner(token);
    _comboproductfuture=ComboproductService.fetchComboproduct(token);
    _flairviewfuture=FlairviewapiService.fetchFlairview(token);
    _blogfuture=BlogviewapiServices.fetchBlogs(token);
-   _productFuture=ProductUnitServices.fetchproductunit(token);
-
- print(items.map((e) => e['sname']).toList());
-
+   _productFuture=ProductUnitServices.fetchProductUnit(token);
+   _feedbackFuture = SiteFeedbackService.fetchSiteFeedbacks(token);
+   _siteCardFuture= SiteCardService.fetchSiteCards(token);
  }
 
 
  void _loadCartCount() {
     setState(() {
-      _cartItemCount = CartService.getCartItemCount();
+      _cartItemCount = CartService. gettotalCartItemCount();
     });
   }
+
+  
   
    Set<int> selectedIndices = {};
      Set<int> selectedIndice = {};
@@ -516,7 +524,7 @@ Expanded(
           ? Image.network(
               slide.fileLink.startsWith("http")
                   ? slide.fileLink
-                  : "$BASE_URL${slide.fileLink}",
+                  : "$image_URL${slide.fileLink}",
               width: double.infinity,
               height: MediaQuery.of(context).size.height * 0.20,
               fit: BoxFit.cover,
@@ -638,8 +646,9 @@ Padding(
     ],
   ),
 ),
+
                       
-              SizedBox(height: 5),
+
 SizedBox(height: 5),
 FutureBuilder<List<Blog>>(
   future: _blogfuture,
@@ -653,141 +662,168 @@ FutureBuilder<List<Blog>>(
     }
 
     final blogs = snapshot.data!;
+    final baseUrl = BASE_URL;
 
-    return ListView.builder(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
-      itemCount: blogs.length,
-      shrinkWrap: true, // ✅ prevent infinite height
-      physics: const NeverScrollableScrollPhysics(), // ✅ avoids nested scroll
-      itemBuilder: (context, index) {
-        final blog = blogs[index];
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 1,
+          itemBuilder: (context, index) {
+            final blog = blogs[index];
+            final imageUrl = (blog.imageBanner != null && blog.imageBanner!.isNotEmpty)
+                ? "$baseUrl${blog.imageBanner}"
+                : (blog.image1 != null && blog.image1!.isNotEmpty)
+                    ? "$image_URL${blog.image1}"
+                    : 'https://via.placeholder.com/600x200/CCCCCC/808080?text=No+Image';
 
-        return Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 3,
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  blog.head,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                   final videoUrl = (blog.videoUrl != null && blog.videoUrl!.isNotEmpty)
+        ? "$image_URL${blog.videoUrl}"
+        : null;
+    print("🎥 Final video URL: ${image_URL}${blog.videoUrl!}");
+
+            return InkWell(
+              
+             
+          
+              child: Card(
+                color: Colors.white,
+                margin: const EdgeInsets.only(bottom: 16),
+                elevation: 1,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  blog.subHead,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  blog.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.favorite,
-                            color: Colors.red, size: 18),
-                        const SizedBox(width: 5),
-                        Text("${blog.like}"),
-                      ],
+                    //Image
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12),bottom: Radius.circular(12)),
+                      child: Image.network(
+                        imageUrl,
+                        height: 180,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return Container(
+                            height: 180,
+                            color: Colors.white,
+                            child: const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 180,
+                            color: Colors.white,
+                            child: const Center(
+                            child: Icon(Icons.broken_image, color: Colors.grey),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    Chip(
-                      label: Text("Category ${blog.category}"),
-                      backgroundColor: Colors.teal.shade50,
+                    SizedBox(height: 10,),
+                    
+
+                    // --- VIDEO CONTAINER (NEW) ---
+                   EmbeddedVideoPlayer(
+  videoUrl: "${image_URL}${blog.videoUrl!}",
+  
+),
+
+                    // --- Content ---
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            blog.head,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF1A237E),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            blog.subHead,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.thumb_up_alt_rounded,
+                                      color: Color(0xFF00B0FF), size: 16),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    "${blog.like}",
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF00B0FF),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Flexible(
+                                child: Chip(
+                                  label: Text(
+                                    blog.paragraph2,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF388E3C),
+                                    ),
+                                  ),
+                                  backgroundColor: const Color(0xFFE8F5E9),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 0,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-        );
-      },
+              ),
+            );
+          },
+        ),
+      ),
     );
   },
 ),
 
-  SizedBox(height: 5),
-         Column(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
     
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-      child: FutureBuilder<List<TrendingTag>>(
-        future: _trendingsiteFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No trending tags found.'));
-          }
-      
-          final cards = snapshot.data!;
-          return ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: cards.length,
-            itemBuilder: (context, index) {
-              final tag = cards[index];
-              return Card(
-                color: Colors.white,
-                margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                elevation: 3,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: Icon(Icons.trending_up,
-                      color: Colors.green.shade700, size: 30),
-                  title: Text(
-                    tag.title,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text(tag.description),
-                      const SizedBox(height: 6),
-                      Text(
-                        "Valid until: ${tag.expireDate}",
-                        style: TextStyle(
-                            color: Colors.grey.shade600, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    ),
-  ],
-),
-SizedBox(height: 6),
 
-
-  
+   SizedBox(height: 5),
+     
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Row(
@@ -830,10 +866,76 @@ SizedBox(height: 6),
                 ],
               ),
             ),
-            SizedBox(height: 10,),
-          
-            SizedBox(
-  height: 160, // card height
+            SizedBox(height: 5,),
+           FutureBuilder<List<SiteCard>>(
+  future: _siteCardFuture,
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(child: CircularProgressIndicator());
+    } else if (snapshot.hasError) {
+      return Center(child: Text("Error: ${snapshot.error}"));
+    } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+      return const Center(child: Text("No SiteCard available"));
+    }
+
+    final sitecards = snapshot.data!;
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: sitecards.length,
+      shrinkWrap: true, // prevents infinite height
+      physics: const NeverScrollableScrollPhysics(), // avoids nested scroll
+      itemBuilder: (context, index) {
+        final card = sitecards[index];
+
+        return Card(
+          color: Colors.white,
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            leading: CircleAvatar(
+              radius: 35, // larger circle
+              backgroundColor: Colors.grey.shade200,
+              child: ClipOval(
+                child: card.image != null
+                    ? Image.network(
+                        "$image_URL${card.image}",
+                        width: 70, // increased width
+                        height: 70, // increased height
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 70,
+                          height: 70,
+                          color: Colors.grey.shade300,
+                          child: const Icon(Icons.broken_image, size: 30),
+                        ),
+                      )
+                    : Container(
+                        width: 70,
+                        height: 70,
+                        color: Colors.grey.shade300,
+                        child: const Icon(Icons.image, size: 30),
+                      ),
+              ),
+            ),
+            title: Text(
+              card.name,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              'Expires on: ${card.expireDate.toLocal().toString().split(' ')[0]}',
+            ),
+            trailing: card.isThirdParty
+                ? const Icon(Icons.verified, color: Colors.green)
+                : const Icon(Icons.warning, color: Colors.orange),
+          ),
+        );
+      },
+    );
+  },
+),
+         SizedBox(
+  height: 220, // slightly taller for better visual
   child: FutureBuilder<List<FlairModel>>(
     future: _flairviewfuture,
     builder: (context, snapshot) {
@@ -846,80 +948,135 @@ SizedBox(height: 6),
       }
 
       final flairs = snapshot.data!;
+      final screenWidth = MediaQuery.of(context).size.width;
 
       return ListView.builder(
-        scrollDirection: Axis.horizontal, // 👉 horizontal scroll
+        scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         itemCount: flairs.length,
         itemBuilder: (context, index) {
           final flair = flairs[index];
+          final imageUrl = (flair.media != null && flair.media!.isNotEmpty)
+              ? "$image_URL${flair.media!}"
+              : null;
 
           return Container(
-            width: 250,
-            margin: const EdgeInsets.only(right: 12),
+            width: screenWidth * 0.8, // wider card for better UX
+            margin: const EdgeInsets.only(right: 16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-  colors: [
-      Color.fromRGBO(165, 231, 244, 1),
-    Color.fromRGBO(30, 50, 100, 1), // Navy blue
-  ],
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 6,
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 8,
                   offset: const Offset(2, 4),
                 )
               ],
             ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                print("Open: ${flair.link1}");
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      flair.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      flair.subtitle,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const Spacer(),
-                    Align(
-                      alignment: Alignment.bottomRight,
-                      child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                // IMAGE BACKGROUND
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: imageUrl != null
+                      ? Image.network(
+                          imageUrl,
+                          height: 220,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              height: 220,
+                              color: Colors.grey.shade200,
+                              child: const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            height: 220,
+                            color: Colors.grey.shade300,
+                            child: const Icon(Icons.broken_image, size: 50),
+                          ),
+                        )
+                      : Container(
+                          height: 220,
+                          color: Colors.grey.shade300,
+                          child: const Icon(Icons.image, size: 50),
                         ),
-                        child: Text(
-                          "Priority: ${flair.priority}",
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                      ),
-                    )
-                  ],
                 ),
-              ),
+                // OVERLAY GRADIENT + TEXT
+                Container(
+                  height: 220,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      colors: [
+                       
+                        Colors.black.withOpacity(0.5),
+                       
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+                // TEXT CONTENT
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        flair.title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        flair.subtitle,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Spacer(),
+                      Align(
+                        alignment: Alignment.bottomRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.25),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            "Priority: ${flair.priority}",
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12),
+                          ),
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+                // TAP EFFECT
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => print("Open: ${flair.link1}"),
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -984,7 +1141,7 @@ Padding(
   ),
 ),
               SizedBox(height: 6,),
-    Padding(
+   Padding(
   padding: const EdgeInsets.all(10.0),
   child: FutureBuilder<List<Product>>(
     future: _productFuture,
@@ -997,106 +1154,100 @@ Padding(
         return const Center(child: Text("No products available"));
       } else {
         final products = snapshot.data!;
-        
+
         return SizedBox(
-          height: 180, // this controls overall list height
+          height: 250, // increased card height
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
             separatorBuilder: (context, index) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               final product = products[index];
-              
+
               final double oldPrice = product.price * 1.2;
               final double newPrice = product.price;
-              
-              // Different dummy images for variety
-              final String dummyImageUrl = 'https://picsum.photos/200/150?random=$index';
-              
-              return AspectRatio(
-                aspectRatio: 3 / 4,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 4,
-                        offset: const Offset(2, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(
+
+              final String dummyImageUrl = 'https://picsum.photos/200/200?random=$index';
+
+              return Container(
+                width: 160, // keep width as before
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black12,
+                     
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // IMAGE WITH TOP + BOTTOM RADIUS
+                    ClipRRect(
+                      
+                      child: Stack(
                         children: [
-                          AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.grey,
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(12),
-                                  topRight: Radius.circular(12),
-                                ),
-                                image: DecorationImage(
-                                  image: NetworkImage(dummyImageUrl),
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              // Fallback icon if image fails to load
-                            
+                          Image.network(
+                            dummyImageUrl,
+                            height: 160, // increased image height
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              height: 160,
+                              color: Colors.grey.shade300,
+                              child: const Icon(Icons.broken_image, size: 50),
                             ),
                           ),
                           Positioned(
-                            top: 4,
-                            right: 4,
+                            top: 8,
+                            right: 8,
                             child: Icon(
                               Icons.favorite_border,
                               color: Colors.white,
-                              size: 20,
+                              size: 22,
                             ),
                           ),
                         ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              product.alias,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    ),
+                    // TEXT INFO
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.alias,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              "₹${newPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.green,
-                                fontWeight: FontWeight.bold,
-                              ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "₹${newPrice.toStringAsFixed(2)}",
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
                             ),
-                            Text(
-                              "₹${oldPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                          ),
+                          Text(
+                            "₹${oldPrice.toStringAsFixed(2)}",
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                              decoration: TextDecoration.lineThrough,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -1106,6 +1257,7 @@ Padding(
     },
   ),
 ),
+
 
              SizedBox(height: 9,),
             Padding(
@@ -1129,23 +1281,14 @@ Padding(
                   future: _embaddedVideofuture,
                   builder: (context, snapshot) {
                     final size = MediaQuery.of(context).size;
-                
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Text(
-                          "Error: ${snapshot.error}",
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      );
-                    }
-                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return const Center(
-                        child: Text("No video banners found."),
-                      );
-                    }
+                   if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No video banner found.'));
+          }
+      
                 
                     final videos = snapshot.data!;
                 
@@ -1350,7 +1493,7 @@ Padding(
         final products = snapshot.data!;
         
         return SizedBox(
-          height: 180, // this controls overall list height
+          height: 250, // this controls overall list height
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -1362,92 +1505,98 @@ Padding(
               final double newPrice = product.price;
               
               // Different dummy images for variety
-              final String dummyImageUrl = 'https://picsum.photos/200/150?random=$index';
+           final imageUrl = product.icon; // ✔️ this should be the actual URL
+               // 🖼️ IMAGE DEBUG PRINT - Add this
+  print('🖼️ Product: ${product.alias}');
+  print('🆔 ID: ${product.id}');
+  print('💰 Price: ₹${product.price}');
+  print('🖼️ Image Data: $imageUrl');
+  print('📏 Data Length: ${imageUrl.length} characters');
+  print('🔍 Contains HTTP: ${imageUrl.contains("http")}');
+  print('🔍 Is JSON/Object: ${imageUrl.contains("{")}');
+  print('🔍 Contains Media: ${imageUrl.contains("media")}');
+  print('---');
               
-              return AspectRatio(
-                aspectRatio: 3 / 4,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 4,
-                        offset: const Offset(2, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(
+            return Container(
+                width: 160, // keep width as before
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black12,
+                      
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // IMAGE WITH TOP + BOTTOM RADIUS
+                    ClipRRect(
+                      
+                      child: Stack(
                         children: [
-                          AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.grey,
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(12),
-                                  topRight: Radius.circular(12),
-                                ),
-                                image: DecorationImage(
-                                  image: NetworkImage(dummyImageUrl),
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              // Fallback icon if image fails to load
-                            
+                          Image.network(
+                           imageUrl,
+                            height: 160, // increased image height
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              height: 160,
+                              width: double.infinity,
+                              color: Colors.grey.shade300,
+                              child: const Icon(Icons.broken_image, size: 50),
                             ),
                           ),
                           Positioned(
-                            top: 4,
-                            right: 4,
+                            top: 8,
+                            right: 8,
                             child: Icon(
                               Icons.favorite_border,
                               color: Colors.white,
-                              size: 20,
+                              size: 22,
                             ),
                           ),
                         ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              product.alias,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    ),
+                    // TEXT INFO
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.alias,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              "₹${newPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.green,
-                                fontWeight: FontWeight.bold,
-                              ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "₹${newPrice.toStringAsFixed(2)}",
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
                             ),
-                            Text(
-                              "₹${oldPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                          ),
+                          Text(
+                            "₹${oldPrice.toStringAsFixed(2)}",
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                              decoration: TextDecoration.lineThrough,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -1485,24 +1634,28 @@ Padding(
         ),
       ),
       Spacer(),
-      Container(
-        height: 30,
-        width: 75,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.amber.shade300, Colors.orange],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+      GestureDetector(onTap: (){
+        Navigator.push(context,MaterialPageRoute(builder: (context)=>ProductViewAll()));
+      },
+        child: Container(
+          height: 30,
+          width: 75,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.amber.shade300, Colors.orange],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderRadius: BorderRadius.circular(10),
           ),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Center(
-          child: Text(
-            'View All',
-            style: TextStyle(
-              color: Color(0xFF2B2F73),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+          child: Center(
+            child: Text(
+              'View All',
+              style: TextStyle(
+                color: Color(0xFF2B2F73),
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ),
@@ -1531,7 +1684,7 @@ Padding(
         final products = snapshot.data!;
         
         return SizedBox(
-          height: 180,
+          height: 250,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -1540,121 +1693,136 @@ Padding(
               final product = products[index];
               final double oldPrice = product.price * 1.2;
               final double newPrice = product.price;
-              final String dummyImageUrl = 'https://picsum.photos/200/150?random=$index';
+                final imageUrl = product.icon; // ✔️ this should be the actual URL
+               // 🖼️ IMAGE DEBUG PRINT - Add this
+  print('🖼️ Product: ${product.alias}');
+  print('🆔 ID: ${product.id}');
+  print('💰 Price: ₹${product.price}');
+  print('🖼️ Image Data: $imageUrl');
+  print('📏 Data Length: ${imageUrl.length} characters');
+  print('🔍 Contains HTTP: ${imageUrl.contains("http")}');
+  print('🔍 Is JSON/Object: ${imageUrl.contains("{")}');
+  print('🔍 Contains Media: ${imageUrl.contains("media")}');
+  print('---');
               
               return Consumer<WishlistProvider>(
-                builder: (context, wishlistProvider, child) {
-                  final isWishlisted = wishlistProvider.isProductWishlisted(product.id);
-                  
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ProductScreen(productId: product.id),
-                        ),
-                      );
-                    },
-                    child: AspectRatio(
-                      aspectRatio: 3 / 4,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black12,
-                              blurRadius: 4,
-                              offset: const Offset(2, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Stack(
-                              children: [
-                                AspectRatio(
-                                  aspectRatio: 16 / 9,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey,
-                                      borderRadius: const BorderRadius.only(
-                                        topLeft: Radius.circular(12),
-                                        topRight: Radius.circular(12),
-                                      ),
-                                      image: DecorationImage(
-                                        image: NetworkImage(dummyImageUrl),
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: IconButton(
-                                    icon: Icon(
-                                      isWishlisted ? Icons.favorite : Icons.favorite_border,
-                                      color: isWishlisted ? Colors.red : Colors.white,
-                                      size: 20,
-                                    ),
-                                    onPressed: () async {
-                                      await wishlistProvider.toggleWishlist(product.id);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            isWishlisted ? 'Removed from wishlist' : 'Added to wishlist',
-                                          ),
-                                          duration: Duration(seconds: 1),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(6.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    product.alias,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "₹${newPrice.toStringAsFixed(2)}",
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.green,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    "₹${oldPrice.toStringAsFixed(2)}",
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey,
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+  builder: (context, wishlistProvider, child) {
+    final isWishlisted = wishlistProvider.isProductWishlisted(product.id);
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProductScreen(productId: product.id),
+          ),
+        );
+      },
+      child: Container(
+        width: 160, // 👈 same as first container
+        height: 250, // 👈 fixed height
+        decoration: BoxDecoration(
+          color: Colors.white,
+   
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+             
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 🖼️ Image section
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+              
+              ),
+              child: Stack(
+                children: [
+                  Image.network(
+                    product.icon,
+                    height: 160, // 👈 image height
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      height: 160,
+                      width: double.infinity,
+                      color: Colors.grey.shade300,
+                      child: const Icon(Icons.broken_image, size: 40),
                     ),
-                  );
-                },
-              );
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: IconButton(
+                      icon: Icon(
+                        isWishlisted ? Icons.favorite : Icons.favorite_border,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      onPressed: () async {
+                        await wishlistProvider.toggleWishlist(product.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isWishlisted
+                                  ? 'Removed from wishlist'
+                                  : 'Added to wishlist',
+                            ),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+           
+            Padding(
+              padding: const EdgeInsets.all(6.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.alias,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "₹${newPrice.toStringAsFixed(2)}",
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    "₹${oldPrice.toStringAsFixed(2)}",
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  },
+);
+
             },
           ),
         );
@@ -1662,94 +1830,198 @@ Padding(
     },
   ),
 ),
-    
-            SizedBox(height: 10,),
-FutureBuilder<List<SocialMediaIcon>>(
-  future: _socialIconsFuture,
+SizedBox(height: 10),
+FutureBuilder<List<SiteFeedback>>(
+  future: _feedbackFuture,
   builder: (context, snapshot) {
     if (snapshot.connectionState == ConnectionState.waiting) {
-      return Center(
-        child: CircularProgressIndicator(color: Color(0xFF2B2F73)),
-      );
+      return const Center(child: CircularProgressIndicator());
     } else if (snapshot.hasError) {
       return Center(
         child: Text(
-          'Error loading social links',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          'Error: ${snapshot.error}',
+          style: const TextStyle(color: Colors.red),
         ),
       );
     } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-      return Center(
+      return const Center(
         child: Text(
-          'No social links',
-          style: TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+          'No feedback found.',
+          style: TextStyle(color: Colors.grey),
         ),
       );
-    } else {
-      final icons = snapshot.data!;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: icons.map((icon) {
-            final displayTitle = icon.title.isNotEmpty ? icon.title : 'No title';
-            final imageUrl = icon.iconResponse.link;
-            final link = icon.link.isNotEmpty ? icon.link : '';
+    }
 
-            return GestureDetector(
-              onTap: () {
-                if (link.isNotEmpty) launchUrl(Uri.parse(link));
-              },
+    final feedbacks = snapshot.data!;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'User Feedback',
+            style: TextStyle(
+              color: Colors.black54,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: feedbacks.length,
+          itemBuilder: (context, index) {
+            final fb = feedbacks[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Card(
-                color: Color(0xFF2B2F73),
-                elevation: 4,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                margin: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Title on top
-                      Text(
-                        displayTitle,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                elevation: 3,
+                child: ListTile(
+                
+                  title: Text(
+                    fb.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Text(
+                    fb.message,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: fb.status.toLowerCase() == 'approved'
+                          ? Colors.green.shade100
+                          : Colors.orange.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      fb.status,
+                      style: TextStyle(
+                        color: fb.status.toLowerCase() == 'approved'
+                            ? Colors.green.shade800
+                            : Colors.orange.shade800,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
                       ),
-                      SizedBox(height: 8),
-                      // Icon with circular background
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: Colors.white.withOpacity(0.2),
-                        child: imageUrl.isNotEmpty
-                            ? ClipOval(
-                                child: Image.network(
-                                  imageUrl,
-                                  height: 32,
-                                  width: 32,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      Icon(Icons.link, color: Colors.red, size: 28),
-                                ),
-                              )
-                            : Icon(Icons.link, color: Colors.red, size: 28),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             );
-          }).toList(),
+          },
         ),
-      );
-    }
+      ],
+    );
   },
 ),
+            SizedBox(height: 10,),
+FutureBuilder<List<SocialMediaIcon>>(
+      future: _socialIconsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Center(
+            child: CircularProgressIndicator(color: Color(0xFF2B2F73)),
+          );
+        } else if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Error loading social links',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          );
+        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Text(
+              'No social links',
+              style: TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+            ),
+          );
+        } else {
+          final icons = snapshot.data!;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: icons.map((icon) {
+                final displayTitle = icon.title.isNotEmpty ? icon.title : 'No title';
+                final imageUrl = '$image_URL${icon.icon}';
+                final link = icon.link.isNotEmpty ? icon.link : '';
 
+                print('Loading image: $imageUrl');
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: GestureDetector(
+                    onTap: () {
+                      if (link.isNotEmpty) launchUrl(Uri.parse(link));
+                    },
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: 100,
+                        maxWidth: 100,
+                        minHeight: 110,
+                        maxHeight: 110,
+                      ),
+                      child: Card(
+                        color: Color(0xFF2B2F73),
+                        elevation: 4,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircleAvatar(
+                              radius: 25,
+                              backgroundColor: Colors.white.withOpacity(0.2),
+                              child: ClipOval(
+                                child: Image.network(
+                                  imageUrl.isNotEmpty
+                                      ? imageUrl
+                                      : 'https://via.placeholder.com/30',
+                                  height: 30,
+                                  width: 30,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.link,
+                                    color: Colors.red,
+                                    size: 28,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              displayTitle,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          );
+        }
+      },
+    ),
 
 
 

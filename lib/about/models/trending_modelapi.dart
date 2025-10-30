@@ -11,14 +11,17 @@ class TrendingTag {
     required this.description,
   });
 
-  factory TrendingTag.fromJson(Map<String, dynamic> json) {
-    return TrendingTag(
-      id: json['id'],
-      title: json['title'],
-      expireDate: json['expire_date'],
-      description: json['description'],
-    );
-  }
+ factory TrendingTag.fromJson(Map<String, dynamic> json) {
+  return TrendingTag(
+    id: json['id'] is int
+        ? json['id']
+        : (json['id'] as Map<String, dynamic>)['id'] ?? 0,
+    title: json['title'] ?? '',
+    expireDate: json['expire_date'] ?? '',
+    description: json['description'] ?? '',
+  );
+}
+
 
   Map<String, dynamic> toJson() {
     return {
