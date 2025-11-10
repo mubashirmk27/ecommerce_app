@@ -437,9 +437,7 @@ Expanded(
               ),
                          
               SizedBox(
-                height: MediaQuery.of(context).size.height * 0.042,
-
-                
+                height: MediaQuery.of(context).size.height * 0.042,      
                 child: Text(
                   product[index]['name']!,
                   style: TextStyle(
