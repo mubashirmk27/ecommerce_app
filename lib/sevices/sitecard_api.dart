@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 import '../about/models/sitecard_modelapi.dart';
 
 class SiteCardService {
+   final AuthService _auth = AuthService();
   static final Dio _dio = Dio(
     BaseOptions(
     connectTimeout: const Duration(seconds: 10),  // connection timeout
@@ -12,17 +14,12 @@ class SiteCardService {
     ),
   );
 
- static Future<List<SiteCard>> fetchSiteCards(String token) async {
+  Future<List<SiteCard>> fetchSiteCards() async {
   try {
-    print("🔑 Fetching site cards with token: $token");
-
-    final response = await _dio.get(
-      '/Administration/site-cards',
-      options: Options(
-        headers: {
-          'Authorization': 'Bearer $token',  // try 'Token $token' if backend expects it
-        },
-      ),
+   
+    final response = await _auth.getWithToken(
+      '$BASE_URL/Administration/site-cards',
+    
     );
 
     if (response.statusCode == 200 && response.data is List) {
@@ -32,7 +29,7 @@ class SiteCardService {
       throw Exception('Unexpected response format: ${response.data}');
     }
   }  catch (e) {
-  print('❌ Error fetching site cards: $e');
+  print(' Error fetching site cards: $e');
   return [];   
 }
 

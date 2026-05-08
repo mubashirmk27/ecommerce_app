@@ -1,10 +1,13 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'carthive.dart';
+// part of 'carthive.dart';
 
 // **************************************************************************
 // TypeAdapterGenerator
 // **************************************************************************
+
+import 'package:flutter_ecommerce_app/sevices/carthive.dart';
+import 'package:hive/hive.dart';
 
 class CartItemAdapter extends TypeAdapter<CartItem> {
   @override

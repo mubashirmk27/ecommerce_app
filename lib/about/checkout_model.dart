@@ -1,92 +1,108 @@
+
+
+import 'package:flutter_ecommerce_app/about/models/my_order.dart';
+
 class CheckoutRequest {
-  final List<OrderItem> orderItems;
-  final double subtotal;
-  final double taxAmount;
-  final double totalAmount;
-  final double taxRate;
-  final String currency;
-  final String orderDate;
-  final String paymentStatus;
-  final String orderStatus;
+  DateTime date;
+  NewAddress?newAddress;
+  String description;
+  String discount;
+  String amount;
+    String status;
+  List<Detail> details;
+
 
   CheckoutRequest({
-    required this.orderItems,
-    required this.subtotal,
-    required this.taxAmount,
-    required this.totalAmount,
-    this.taxRate = 0.18,
-    this.currency = 'INR',
-    required this.orderDate,
-    this.paymentStatus = 'pending',
-    this.orderStatus = 'confirmed',
+    required this.date,
+    this.newAddress,
+    required this.description,
+    required this.discount,
+    required this.amount,
+       required this.status,
+    required this.details,
   });
 
-  Map<String, dynamic> toJson() {
-    return {
-      'order_items': orderItems.map((item) => item.toJson()).toList(),
-      'subtotal': subtotal,
-      'tax_amount': taxAmount,
-      'total_amount': totalAmount,
-      'tax_rate': taxRate,
-      'currency': currency,
-      'order_date': orderDate,
-      'payment_status': paymentStatus,
-      'order_status': orderStatus,
-    };
-  }
-}
-
-class OrderItem {
-  final int product;
-  final String productName;
-  final int quantity;
-  final double unitPrice;
-  final double totalPrice;
-  final String imageUrl;
-
-  OrderItem({
-    required this.product,
-    required this.productName,
-    required this.quantity,
-    required this.unitPrice,
-    required this.totalPrice,
-    required this.imageUrl,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {
-      'product': product,
-      'product_name': productName,
-      'quantity': quantity,
-      'unit_price': unitPrice,
-      'total_price': totalPrice,
-      'image_url': imageUrl,
-    };
-  }
-}
-
-class SalesOrderResponse {
-  final int id;
-  final String orderNumber;
-  final String status;
-  final double totalAmount;
-  final DateTime orderDate;
-
-  SalesOrderResponse({
-    required this.id,
-    required this.orderNumber,
-    required this.status,
-    required this.totalAmount,
-    required this.orderDate,
-  });
-
-  factory SalesOrderResponse.fromJson(Map<String, dynamic> json) {
-    return SalesOrderResponse(
-      id: json['id'] ?? 0,
-      orderNumber: json['order_number'] ?? '',
-      status: json['status'] ?? '',
-      totalAmount: (json['total_amount'] ?? 0.0).toDouble(),
-      orderDate: DateTime.parse(json['order_date'] ?? DateTime.now().toIso8601String()),
+   factory CheckoutRequest.fromJson(Map<String, dynamic> json) {
+    return CheckoutRequest(
+      date: DateTime.parse(json['date']),
+      newAddress: json['new_address'] != null
+          ? NewAddress.fromJson(json['new_address'])
+          : null,
+      description: json['description'],
+      discount: json['discount'],
+      amount: json['amount'],
+        status: json['status'] ?? 'Pending',
+      details:
+          List<Detail>.from(json['details'].map((x) => Detail.fromJson(x))),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'date': date.toIso8601String(),
+        if (newAddress != null) 'new_address': newAddress!.toJson(),
+        'description': description,
+        'discount': discount,
+        'amount': amount,
+           'status': status,
+        'details': List<dynamic>.from(details.map((x) => x.toJson())),
+      };
 }
+class Detail {
+  int product;
+ final int? unit; 
+  int quantity;
+  String price;
+  String total;
+
+  Detail({
+    required this.product,
+     this.unit,
+    required this.quantity,
+    required this.price,
+    required this.total,
+  });
+
+  factory Detail.fromJson(Map<String, dynamic> json) => Detail(
+        product: json['product']['id'],   // extract id from product object
+       // parse batch object
+        unit: json['unit'] is int ? json['unit'] : json['unit']?['id'],     // parse unit object
+        quantity: json['quantity'],
+        price: json['price'],
+        total: json['total'],
+      );
+
+  Map<String, dynamic> toJson() => {
+        'product': product,    
+        'unit': unit,
+        'quantity': quantity,
+        'price': price,
+        'total': total,
+      };
+}
+
+class NewAddress {
+  String address;
+  int contact;
+  String type;
+
+  NewAddress({
+    required this.address,
+    required this.contact,
+    required this.type,
+  });
+
+  factory NewAddress.fromJson(Map<String, dynamic> json) => NewAddress(
+        address: json['address'],
+        contact: json['contact'],
+        type: json['type'],
+      );
+
+  Map<String, dynamic> toJson() => {
+        'address': address,
+        'contact': contact,
+        'type': type,
+      };
+}
+
+  // product: _parseProductId(json['product']), //  Fixed
+  //       unit: json['unit'] != null ? Unit.fromJson(json['unit']) : null

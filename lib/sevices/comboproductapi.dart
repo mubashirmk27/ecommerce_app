@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_ecommerce_app/about/models/compproductmodel.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 
 
 class ComboproductService {
+  final AuthService _auth = AuthService();
   static final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 10),
@@ -13,13 +15,11 @@ class ComboproductService {
     ),
   );
 
-  static Future<List<ComboDetail>> fetchComboproduct(String token) async {
+   Future<List<ComboDetail>> fetchComboproduct() async {
     try {
-      final response = await _dio.get(
-        '/Product/combos', 
-        options: Options(
-          headers: {'Authorization': 'Bearer $token'},
-        ),
+      final response = await _auth.getWithToken(
+        '$BASE_URL/Product/combos', 
+      
       );
 
       if (response.statusCode == 200 && response.data is List) {
@@ -29,7 +29,7 @@ class ComboproductService {
         throw Exception('Unexpected response format');
       }
     } catch (e) {
-      print('❌ Error fetching trending tags: $e');
+      print(' Error fetching trending tags: $e');
         return []; 
     }
   }

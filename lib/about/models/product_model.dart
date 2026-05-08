@@ -1,3 +1,4 @@
+
 import 'package:flutter_ecommerce_app/secrets.dart';
 
 class Product {
@@ -8,6 +9,7 @@ class Product {
   final String details;
   final double price;
     String icon;
+
   final List<Batch> batch;
   final List<Cart> cart;
   final List<Combo> combo;
@@ -28,6 +30,7 @@ class Product {
     required this.combo,
     required this.wishlist,
     required this.relatedProducts,
+  
     
   });
 
@@ -44,7 +47,7 @@ class Product {
  icon: (json['icon'] != null)
     ? '$image_URL${json['icon']}'  // prepend base URL if needed
     : '',
-
+        
       batch: (json['batch'] as List<dynamic>?)
               ?.map((b) => Batch.fromJson(b))
               .toList() ??
@@ -118,8 +121,7 @@ class Cart {
   double amount;      // number
   final NestedProduct? product;
   final CartUser? user;
-  final Unit? unit;
-  final Batch? batch;
+  
 
   Cart({
     required this.id,
@@ -128,8 +130,7 @@ class Cart {
     required this.amount,
     this.product,
     this.user,
-    this.unit,
-    this.batch,
+   
   });
 
   factory Cart.fromJson(Map<String, dynamic> json) {
@@ -142,8 +143,7 @@ class Cart {
           ? NestedProduct.fromJson(json['product'])
           : null,
       user: json['user'] != null ? CartUser.fromJson(json['user']) : null,
-      unit: json['unit'] != null ? Unit.fromJson(json['unit']) : null,
-       batch: json['batch'] != null ? Batch.fromJson(json['batch']) : null,
+     
 );
 }
 }
@@ -154,7 +154,7 @@ class Combo {
   final NestedCombo? combo;
   final NestedProduct? product;
   final Batch? batch;
-  final Unit? unit;
+
 
   Combo({
     required this.id,
@@ -162,7 +162,7 @@ class Combo {
     this.combo,
     this.product,
     this.batch,
-    this.unit,
+   
   });
 
   factory Combo.fromJson(Map<String, dynamic> json) {
@@ -172,8 +172,7 @@ class Combo {
       combo: json['combo'] != null ? NestedCombo.fromJson(json['combo']) : null,
       product:
           json['product'] != null ? NestedProduct.fromJson(json['product']) : null,
-      batch: json['batch'] != null ? Batch.fromJson(json['batch']) : null,
-      unit: json['unit'] != null ? Unit.fromJson(json['unit']) : null,
+
     );
   }
 }
@@ -223,7 +222,7 @@ class NestedProduct {
     return NestedProduct(
       id: json['id'] ?? 0,
       alias: json['alias'] ?? '',
-      icon: imageUrl, // ✅ use variable
+      icon: imageUrl, //  use variable
     );
   }
 }
@@ -288,24 +287,8 @@ class UserRole {
   factory UserRole.fromJson(Map<String, dynamic> json) {
     return UserRole(
       id: json['id'],
-      name: json['name'] ?? '',
+      name: json['name'] ,
     );
   }
 }
 
-class Unit {
-  final int id;
-  final String name;
-
-  Unit({
-    required this.id,
-    required this.name,
-  });
-
-  factory Unit.fromJson(Map<String, dynamic> json) {
-    return Unit(
-      id: json['id'],
-      name: json['name'] ?? '',
-    );
-  }
-}

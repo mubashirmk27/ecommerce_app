@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_ecommerce_app/about/models/flair%20view%20apimodel.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 
 class FlairviewapiService {
+     final AuthService _auth = AuthService();
   static final Dio _dio = Dio(
     BaseOptions(
       baseUrl: BASE_URL,
@@ -12,19 +14,19 @@ class FlairviewapiService {
     ),
   );
 
-  static Future<List<FlairModel>> fetchFlairview(String token) async {
+   Future<List<FlairModel>> fetchFlairview() async {
     try {
-      final response = await _dio.get(
-        '/General/flairs',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      final response = await _auth.getWithToken( 
+        '$BASE_URL/Home/flairs',
+   
       );
 
       if (response.statusCode == 200 && response.data is List) {
-        print("✅ Flair data loaded successfully");
+        print(" Flair data loaded successfully");
         final List<dynamic> data = response.data;
         return data.map((item) => FlairModel.fromJson(item)).toList();
       } else {
-        print('⚠️ Unexpected response format or status: ${response.statusCode}');
+        print('Unexpected response format or status: ${response.statusCode}');
         return [];
       }
 
@@ -35,16 +37,16 @@ class FlairviewapiService {
           print('🚫 Network error: Could not reach server. Check Wi-Fi or IP.');
           break;
         case DioExceptionType.connectionTimeout:
-          print('⏳ Connection timed out while fetching flair data.');
+          print(' Connection timed out while fetching flair data.');
           break;
         case DioExceptionType.receiveTimeout:
-          print('⏳ Server took too long to respond.');
+          print(' Server took too long to respond.');
           break;
         case DioExceptionType.badResponse:
-          print('⚠️ Bad server response: ${e.response?.statusCode}');
+          print(' Bad server response: ${e.response?.statusCode}');
           break;
         default:
-          print('❌ Dio Error: ${e.message}');
+          print(' Dio Error: ${e.message}');
       }
 
       // Return empty list to avoid app crash
@@ -52,7 +54,7 @@ class FlairviewapiService {
 
     } catch (e) {
       // 🔹 Handle non-Dio errors
-      print('❌ Unknown error fetching flair data: $e');
+      print(' Unknown error fetching flair data: $e');
       return [];
     }
   }

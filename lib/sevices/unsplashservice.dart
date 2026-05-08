@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_ecommerce_app/about/models/unsplashmodel.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 
 class SlideService {
+   final AuthService _auth = AuthService();
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: BASE_URL,
@@ -12,12 +14,10 @@ class SlideService {
     ),
   );
 
-  Future<List<SlideModel>> fetchSlides(String token) async {
+  Future<List<SlideModel>> fetchSlides() async {
     try {
-      final response = await _dio.get(
-        '/General/slides',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
+      final response = await _auth.getWithToken("$BASE_URL/Home/slides");
+      
 
       if (response.statusCode == 200 && response.data is List) {
         return (response.data as List)
@@ -29,18 +29,18 @@ class SlideService {
     } on DioException catch (e) {
       // Handle Dio-specific errors
       if (e.type == DioExceptionType.connectionError) {
-        print('⚠️ Connection error: Cannot reach server.');
+        print(' Connection error: Cannot reach server.');
       } else if (e.type == DioExceptionType.connectionTimeout) {
-        print('⚠️ Connection timed out.');
+        print(' Connection timed out.');
       } else if (e.type == DioExceptionType.receiveTimeout) {
-        print('⚠️ Server took too long to respond.');
+        print(' Server took too long to respond.');
       } else {
-        print('⚠️ Dio Error: ${e.message}');
+        print(' Dio Error: ${e.message}');
       }
       return []; // return empty list instead of crashing app
     } catch (e) {
       // Handle any other type of error
-      print('❌ Unknown error while fetching slides: $e');
+      print(' Unknown error while fetching slides: $e');
       return [];
     }
   }

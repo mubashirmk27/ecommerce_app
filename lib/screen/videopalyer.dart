@@ -10,53 +10,54 @@ class EmbeddedVideoPlayer extends StatefulWidget {
 }
 
 class _EmbeddedVideoPlayerState extends State<EmbeddedVideoPlayer> {
-  VideoPlayerController? _controller;
-  bool _isPlaying = false;
+  late VideoPlayerController _controller;
   bool _hasError = false;
   bool _isInitializing = true;
 
- @override
-void initState() {
-  super.initState();
-  _loadVideo();
-}
-
-Future<void> _loadVideo() async {
-  if (widget.videoUrl.isEmpty) {
-    setState(() => _hasError = true);
-    return;
+  @override
+  void initState() {
+    super.initState();
+    _loadVideo();
   }
 
-  try {
-    final controller = VideoPlayerController.network(widget.videoUrl);
-    await controller.initialize(); // await ensures this runs off main frame
-    setState(() {
-      _controller = controller;
-      _isInitializing = false;
-    });
-  } catch (e) {
-    print("❌ Video initialization failed: $e");
-    setState(() {
-      _hasError = true;
-      _isInitializing = false;
-    });
-  }
-}
+  Future<void> _loadVideo() async {
+    if (widget.videoUrl.isEmpty) {
+      setState(() => _hasError = true);
+      return;
+    }
 
+    try {
+      _controller = VideoPlayerController.network(widget.videoUrl);
+      await _controller.initialize();
+      _controller.setLooping(true); // optional
+          // _controller.play(); 
+      setState(() => _isInitializing = false);
+    } catch (e) {
+      print(" Video initialization failed: $e");
+      setState(() {
+        _hasError = true;
+        _isInitializing = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller.pause(); // ensure paused
+    _controller.dispose();
     super.dispose();
   }
 
   void _togglePlay() {
-    if (_controller == null || !_controller!.value.isInitialized) return;
+    if (!_controller.value.isInitialized) return;
 
-    setState(() {
-      _isPlaying = !_isPlaying;
-      _isPlaying ? _controller!.play() : _controller!.pause();
-    });
+    if (_controller.value.isPlaying) {
+      _controller.pause();
+    } else {
+      _controller.play();
+    }
+
+    setState(() {}); // rebuild to update play icon
   }
 
   @override
@@ -72,7 +73,7 @@ Future<void> _loadVideo() async {
       );
     }
 
-    if (_isInitializing || _controller == null || !_controller!.value.isInitialized) {
+    if (_isInitializing) {
       return Container(
         height: 200,
         margin: const EdgeInsets.symmetric(vertical: 8),
@@ -84,15 +85,15 @@ Future<void> _loadVideo() async {
     return GestureDetector(
       onTap: _togglePlay,
       child: AspectRatio(
-        aspectRatio: _controller!.value.aspectRatio,
+        aspectRatio: _controller.value.aspectRatio,
         child: Stack(
           alignment: Alignment.center,
           children: [
             ClipRRect(
-            
-              child: VideoPlayer(_controller!),
+              
+              child: VideoPlayer(_controller),
             ),
-            if (!_isPlaying)
+            if (!_controller.value.isPlaying)
               const Icon(Icons.play_circle, color: Colors.white, size: 50),
           ],
         ),

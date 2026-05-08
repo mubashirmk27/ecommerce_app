@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/Home_page.dart';
 import 'package:flutter_ecommerce_app/screen/alert_Screen.dart';
-import 'package:flutter_ecommerce_app/profilScreen.dart';
+import 'package:flutter_ecommerce_app/screen/profilScreen.dart';
 import 'package:flutter_ecommerce_app/screen/loginpage.dart';
 import 'package:flutter_ecommerce_app/screen/wishlist_screen.dart';
 import 'package:flutter_ecommerce_app/sevices/auth_service.dart';

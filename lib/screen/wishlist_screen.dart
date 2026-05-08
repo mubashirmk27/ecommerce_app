@@ -4,6 +4,7 @@ import 'package:flutter_ecommerce_app/about/models/product_model.dart';
 import 'package:flutter_ecommerce_app/screen/build_homemenuwidget.dart';
 import 'package:flutter_ecommerce_app/screen/productunit%20detailscreen.dart';
 import 'package:flutter_ecommerce_app/secrets.dart';
+import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 import 'package:flutter_ecommerce_app/sevices/whishlistservice.dart';
 import 'package:flutter_ecommerce_app/sevices/whislist%20provider.dart';
 import 'package:provider/provider.dart';
@@ -32,14 +33,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
   Future<void> _loadWishlist() async {
     try {
       final wishlistProvider = Provider.of<WishlistProvider>(context, listen: false);
-      final token = wishlistProvider.token;
       
-      final items = await _wishlistService.getWishlist(token);
       
-      // Fetch prices for all products in the wishlist
+      final items = await _wishlistService.getWishlist();
+      
+      
       for (final item in items) {
         if (item.product != null) {
-          final price = await _fetchProductPrice(token, item.product!.id);
+          final price = await _fetchProductPrice(item.product!.id);
           _productPrices[item.product!.id] = price;
         }
       }
@@ -56,28 +57,28 @@ class _WishlistScreenState extends State<WishlistScreen> {
     }
   }
 
-  Future<double> _fetchProductPrice(String token, int productId) async {
-    try {
-      final uri = Uri.parse('$BASE_URL/Home/products/$productId');
-      final response = await http.get(uri, headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      });
+ Future<double> _fetchProductPrice(int productId) async {
+  try {
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data is Map<String, dynamic> && data.containsKey('price')) {
-          return (data['price'] is int)
-              ? (data['price'] as int).toDouble()
-              : double.tryParse(data['price'].toString()) ?? 0.0;
-        }
-      }
-      return 0.0;
-    } catch (e) {
-      print('Error fetching product price: $e');
-      return 0.0;
+    final token = await AuthService().getToken();
+    if (token == null) return 0.0;
+
+    final uri = Uri.parse('$BASE_URL/Home/products/$productId');
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+    });
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return (data['price'] != null) ? (data['price'] as num).toDouble() : 0.0;
     }
+    return 0.0;
+  } catch (e) {
+    print('Error fetching product price: $e');
+    return 0.0;
   }
+}
 
  Future<void> _removeFromWishlist(int wishlistItemId, int productId) async {
   try {
@@ -129,11 +130,11 @@ class _WishlistScreenState extends State<WishlistScreen> {
  Future<void> _clearAllWishlistItems() async {
   try {
     final wishlistProvider = Provider.of<WishlistProvider>(context, listen: false);
-    final token = wishlistProvider.token;
+ 
 
     // 🔹 Remove all items from server
     for (final item in List.from(_wishlistItems)) {
-      await _wishlistService.removeFromWishlist(token, item.id);
+      await _wishlistService.removeFromWishlist( item.id);
     }
 
     // 🔹 Clear local state
@@ -143,7 +144,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     });
 
     // 🔹 Clear provider state
-    wishlistProvider.clearWishlist(); // ✅ New function in WishlistProvider
+    wishlistProvider.clearWishlist(); //  New function in WishlistProvider
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Wishlist cleared')),
@@ -213,15 +214,12 @@ if (product == null) return SizedBox();
 final double price = _productPrices[product.id] ?? 0.0;
 final double oldPrice = price * 1.2;
 final imageUrl = (product.icon.isNotEmpty)
-    ? product.icon   // already full URL from NestedProduct
+    ?product.icon   // already full URL from NestedProduct
     : 'https://via.placeholder.com/150';
-
-    
  debugPrint('Image URL: $imageUrl');
 print('Icon value: ${product.icon}');
 
-
-       
+ 
          return GestureDetector(
           onTap: () {
     // Navigate to ProductScreen
@@ -239,7 +237,7 @@ print('Icon value: ${product.icon}');
                            child: Row(
                              children: [
                                // Image
-                             Container(
+                          Container(
   width: 100,
   height: 100,
   decoration: BoxDecoration(
@@ -247,17 +245,21 @@ print('Icon value: ${product.icon}');
     color: Colors.grey[200],
   ),
   child: ClipRRect(
-  borderRadius: BorderRadius.circular(8),
-  child: CachedNetworkImage(
-  imageUrl: imageUrl,
-  placeholder: (context, url) => Center(child: CircularProgressIndicator()),
-  errorWidget: (context, url, error) => Icon(Icons.broken_image),
-  fit: BoxFit.cover,
-)
-
-)
-
+    borderRadius: BorderRadius.circular(8),
+    child: Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Center(child: CircularProgressIndicator());
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return Icon(Icons.broken_image);
+      },
+    ),
+  ),
 ),
+
                                SizedBox(width: 12),
                                // Product info
                                Expanded(

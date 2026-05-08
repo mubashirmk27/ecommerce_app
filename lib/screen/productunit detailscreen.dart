@@ -1,4 +1,4 @@
-// lib/screens/product_screen.dart
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_ecommerce_app/about/models/product_model.dart';
@@ -8,15 +8,21 @@ import 'package:flutter_ecommerce_app/secrets.dart';
 import 'package:flutter_ecommerce_app/sevices/auth_service.dart';
 import 'package:flutter_ecommerce_app/sevices/carthive.dart';
 import 'package:flutter_ecommerce_app/sevices/cartsevice.dart';
+import 'package:flutter_ecommerce_app/sevices/connectivityservice.dart';
+import 'package:flutter_ecommerce_app/sevices/productunit_api.dart';
+import 'package:flutter_ecommerce_app/sevices/whislist%20provider.dart';
 import 'package:flutter_ecommerce_app/token.dart';
+import 'package:hive/hive.dart';
+
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class ProductScreen extends StatefulWidget {
   final int productId;
-  // optionally pass token; if not passed it'll use the hardcoded token below
-  final String? token;
 
-  const ProductScreen({super.key, required this.productId, this.token});
+ 
+
+  const ProductScreen({super.key, required this.productId, });
 
   @override
   State<ProductScreen> createState() => _ProductScreenState();
@@ -24,39 +30,26 @@ class ProductScreen extends StatefulWidget {
 
 class _ProductScreenState extends State<ProductScreen> {
   late Future<Product> _productDetailFuture;
+
+  
+
   int _quantity = 1;
   
   int _carouselIndex = 0;
 
-  // fallback token (you can replace or pass token via constructor)
-  static const String _defaultToken =
-     tkn;
-void _debugAuthStatus() async {
-  final authService = AuthService();
-  final isLoggedIn = await authService.isLoggedIn();
-  final token = await authService.getToken();
-  final userId = await authService.getUserId();
   
-  print("=== AUTH DEBUG ===");
-  print("Is logged in: $isLoggedIn");
-  print("Token exists: ${token != null}");
-  print("Token length: ${token?.length ?? 0}");
-  print("User ID: $userId");
-  print("Widget token: ${widget.token}");
-  print("==================");
-}
   @override
   void initState() {
     super.initState();
-      _debugAuthStatus(); 
+    
     
     _productDetailFuture = fetchProduct(widget.productId);
+    
   }
    
-  Future<Product> fetchProduct(int id) async {
-    final token = widget.token ?? _defaultToken;
+  Future<Product> fetchProduct(int id,) async {
+      final token = await AuthService().getToken(); 
     final uri = Uri.parse('$BASE_URL/Home/products/$id');
-
     try {
       final response = await http.get(uri, headers: {
         'Authorization': 'Bearer $token',
@@ -68,8 +61,7 @@ void _debugAuthStatus() async {
         if (data is Map<String, dynamic>) {
           return Product.fromJson(data);
         } else {
-          // sometimes API wraps object inside another key
-          // attempt to find a map inside
+         
           if (data is List && data.isNotEmpty && data.first is Map) {
             return Product.fromJson(data.first as Map<String, dynamic>);
           }
@@ -90,125 +82,124 @@ void _debugAuthStatus() async {
     if (_quantity > 1) setState(() => _quantity--);
   }
 
-// REPLACE this method in your ProductScreen:
-Future<bool> _isUserLoggedIn() async {
-  final authService = AuthService();
-  return await authService.isLoggedIn();
-}
+
+// void _addToCart(Product product) async {
+//   final cartItem = CartItem(
+//     productId: product.id,
+//     productName: product.alias,
+//     price: product.price,
+//     imageUrl: product.icon.isNotEmpty
+//         ? product.icon
+//         : 'https://picsum.photos/200/200?random=${product.id}',
+//     quantity: _quantity,
+//     addedAt: DateTime.now(),
+//     syncedWithApi: false, // doesn’t matter here
+//   );
+
+ 
+
+//   try {
+//     await CartService.addToCartApi(cartItem); // <-- API only
+//   // Success print
+
+//   final box = Hive.box<CartItem>('cartBox');
+//       final key = cartItem.key;
+//       if (key != null) {
+//         cartItem.syncedWithApi = true;
+//         await box.put(key, cartItem);
+//       }
+  
+//     print("🛒 API call completed successfully for ${product.alias}");
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       SnackBar(
+//         content: Text('${product.alias} added to cart'),
+//         duration: const Duration(seconds: 2),
+//         action: SnackBarAction(
+//           label: 'View Cart',
+//           onPressed: () {
+//             Navigator.push(
+//               context,
+//               MaterialPageRoute(builder: (_) => CartScreen()),
+//             );
+//           },
+//         ),
+//       ),
+//     );
+//   } catch (e) {
+//     ScaffoldMessenger.of(context).showSnackBar(
+//       SnackBar(content: Text('Failed to add to cart: $e')),
+//     );
+//   }
+// }
+
 void _addToCart(Product product) async {
-  print("🛒 ADD TO CART: ${product.alias} id=${product.id}");
-
-  // 1. Check if user is logged in using AuthService
-  final authService = AuthService();
-  final isLoggedIn = await authService.isLoggedIn();
-  
-  if (!isLoggedIn) {
-    print("❌ User not logged in");
-    
-    // Redirect to login page
-    final loginResult = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => LoginPage(),
-      ),
-    );
-    
-    // If login was successful, proceed to add to cart
-    if (loginResult == true) {
-      _addToCart(product); // Retry adding to cart
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Login required to add items to cart')),
-      );
-    }
-    return;
-  }
-
-  // 2. Get FRESH token and user ID from AuthService
-  final token = await authService.getToken();
-  final userId = await authService.getUserId();
-
-  print('🔍 Debug - Token: ${token != null ? "Exists" : "Null"}');
-  print('🔍 Debug - User ID: $userId');
-
-  if (userId == null || token == null) {
-    print("❌ User ID or Token not found");
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Authentication failed')),
-    );
-    return;
-  }
-
-  print("✅ User authenticated - ID: $userId");
-  
-
-  // 3. Create the cart item
   final cartItem = CartItem(
     productId: product.id,
     productName: product.alias,
     price: product.price,
-    imageUrl: product.icon.isNotEmpty ? product.icon : 'https://picsum.photos/200/200?random=${product.id}',
+    imageUrl: product.icon.isNotEmpty
+        ? product.icon
+        : 'https://picsum.photos/200/200?random=${product.id}',
     quantity: _quantity,
-   
-     
-  
     addedAt: DateTime.now(),
-    syncedWithApi: false,
+    syncedWithApi: false, // Start as unsynced
   );
 
-  // 4. Call API with the FRESH token from AuthService
   try {
-    await CartService.addToCart(
-      token: token,
-      cartItem: cartItem,
-      userId: userId,
-    );
-
-    print("✅ Item added to cart successfully via API");
-
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${product.alias} added to cart'),
-        action: SnackBarAction(
-          label: 'View Cart',
-          onPressed: () {
-            // Navigate to cart screen after successful addition
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => CartScreen()),
-            );
-          },
-        ),
-      ),
-    );
-  } catch (e) {
-    print("❌ Failed to add to cart: $e");
+    // Step 1: Always save to local Hive (works offline)
+    await CartService.addToCart(cartItem: cartItem);
     
-    // If it's an authentication error, log out and prompt to login again
-    if (e.toString().contains('401') || e.toString().contains('unauthorized')) {
-      await authService.logout();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Session expired. Please login again.')),
-      );
+    // Step 2: Try to sync with API if online
+    try {
+      await CartService.addToCartApi(cartItem);
       
-      // Redirect to login
-      final loginResult = await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => LoginPage()),
-      );
-      
-      if (loginResult == true) {
-        _addToCart(product); // Retry after login
+      // Mark as synced
+      final box = Hive.box<CartItem>('cartBox');
+      final key = cartItem.key;
+      if (key != null) {
+        cartItem.syncedWithApi = true;
+        await box.put(key, cartItem);
       }
-    } else {
+      
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to add item to cart: $e')),
+        SnackBar(
+          content: Text('${product.alias} added to cart'),
+          duration: const Duration(seconds: 1),
+          action: SnackBarAction(
+            label: 'View Cart',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CartScreen()),
+              );
+            },
+          ),
+        ),
+      );
+    } catch (apiError) {
+      // API failed, but item is saved locally
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Added to cart (offline mode)'),
+          duration: const Duration(seconds: 1),
+          action: SnackBarAction(
+            label: 'View Cart',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CartScreen()),
+              );
+            },
+          ),
+        ),
       );
     }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to add to cart: $e')),
+    );
   }
 }
-
 
   void _buyNow(Product product) {
     // TODO: Implement checkout flow
@@ -218,10 +209,10 @@ void _addToCart(Product product) async {
   }
 
   Widget _buildImageCarousel(Product product) {
-    // product.image might be single string; using dummy carousel if none
+  
     final images = <String>[];
     if (product.icon.isNotEmpty) images.add(product.icon);
-    // add dummy placeholders if none or to simulate multiple images
+    
     if (images.isEmpty) {
       images.add('https://picsum.photos/800/600?random=${product.id}');
       images.add('https://picsum.photos/800/600?random=${product.id + 1}');
@@ -299,60 +290,125 @@ void _addToCart(Product product) async {
       ),
     );
   }
+  
 Widget _buildRelatedProductsPlaceholder(Product product) {
-  return SizedBox(
-    height: 180,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-     
-      itemBuilder: (context, index) => Container(
-        width: 120,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-  product.icon.isNotEmpty 
-      ? product.icon 
-      : 'https://picsum.photos/200/200?random=${product.id + index}',
-  width: double.infinity,
-  height: double.infinity,
-  fit: BoxFit.cover,
-  errorBuilder: (_, __, ___) => Container(
-    color: Colors.grey.shade200,
-    alignment: Alignment.center,
-    child: const Icon(Icons.broken_image, size: 32),
-  ),
-),
+  final w = MediaQuery.of(context).size.width;
+  final h = MediaQuery.of(context).size.height;
 
-              ),
+  return Padding( // must return
+    padding: const EdgeInsets.all(10.0),
+    child: FutureBuilder<List<Product>>(
+      future: ProductUnitServices().fetchProductUnit(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          return Center(child: Text("Error: ${snapshot.error}"));
+        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return const Center(child: Text("No products available"));
+        } else {
+          final products = snapshot.data!
+              .where((p) => p.id != product.id) // remove current product
+              .toList();
+
+          return SizedBox(
+            height: 250,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: products.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final product = products[index];
+                final double oldPrice = product.price * 1.2;
+                final double newPrice = product.price;
+
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProductScreen(productId: product.id),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 160,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [BoxShadow(color: Colors.black12)],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // IMAGE
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.network(
+                            product.icon,
+                            height: 160,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              height: 160,
+                              color: Colors.grey.shade300,
+                              child: const Icon(Icons.broken_image, size: 40),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(6.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                product.alias,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "₹${newPrice.toStringAsFixed(2)}",
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                "₹${oldPrice.toStringAsFixed(2)}",
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 8),
-            const Text('Related', style: TextStyle(fontSize: 12)),
-            const SizedBox(height: 2),
-            Text('Product ${index + 1}', style: const TextStyle(fontSize: 12)),
-          ],
-        ),
-      ),
-      separatorBuilder: (_, __) => const SizedBox(width: 12),
-      itemCount: 6,
+          );
+        }
+      },
     ),
   );
 }
 
 
 
+
+
   Future<void> _refresh() async {
     setState(() {
-      _productDetailFuture = fetchProduct(widget.productId);
+      _productDetailFuture = fetchProduct(widget.productId );
     });
     await _productDetailFuture;
   }
@@ -366,7 +422,7 @@ Widget _buildRelatedProductsPlaceholder(Product product) {
         title: const Text('Product Details',style: TextStyle(color: Colors.white),),
         centerTitle: true,
          iconTheme: const IconThemeData(
-            color: Colors.white, // ✅ back menu icon color white
+            color: Colors.white, // back menu icon color white
           ),
         flexibleSpace: Container(
       decoration: const BoxDecoration(
@@ -487,17 +543,50 @@ Widget _buildRelatedProductsPlaceholder(Product product) {
                           const SizedBox(height: 12),
       
                           // expandable full description
-                          ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            title: const Text('Product Description'),
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Text(product.details.isNotEmpty ? product.details : product.description),
-                              ),
-                            ],
-                          ),
-      
+                          Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    // Title
+    const Text(
+      'Product Description',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+
+    const SizedBox(height: 6),
+
+    // Divider line
+    const Divider(
+      thickness: 1,
+      height: 20,
+      color: Colors.grey,
+    ),
+
+    const SizedBox(height: 6),
+
+    // FULL Description text
+    Text(
+      product.details.isNotEmpty
+          ? product.details
+          : product.description,
+      style: const TextStyle(
+        fontSize: 14,
+        height: 1.4,
+      ),
+    ),
+
+    const SizedBox(height: 6),
+
+    // Optional bottom divider
+    const Divider(
+      thickness: 1,
+      height: 20,
+      color: Colors.grey,
+    ),
+  ],
+),
                           const SizedBox(height: 12),
       
                           // batches list (if any)
@@ -518,33 +607,34 @@ Widget _buildRelatedProductsPlaceholder(Product product) {
                           ],
       
                           // cart items (if any) - small summary
-                          if (product.cart.isNotEmpty) ...[
-                            const Text('In Cart', style: TextStyle(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
-                            Column(
-                              children: product.cart.map((c) {
-                                return ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text('${c.quantity} x ${product.alias}'),
-                                  subtitle: Text('Amount: ${c.amount}'),
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-      
+                          // if (product.cart.isNotEmpty) ...[
+                          //   const Text('In Cart', style: TextStyle(fontWeight: FontWeight.bold)),
+                            
+                          //   Column(
+                          //     children: product.cart.map((c) {
+                          //       return ListTile(
+                          //         dense: true,
+                          //         contentPadding: EdgeInsets.zero,
+                          //         title: Text('${c.quantity} x ${product.alias}'),
+                          //         subtitle: Text('Amount: ${c.amount}'),
+                          //       );
+                          //     }).toList(),
+                          //   ),
+                          //   const SizedBox(height: 12),
+                          // ],
+                            
                           const SizedBox(height: 8),
                           const Text('Related Products', style: TextStyle(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
                           _buildRelatedProductsPlaceholder(product),
+                          
       
-                         
+                      
                         ],
                       ),
                     ),
       
-                    // bottom bar
+                    // bottom 
                     Positioned(
                       bottom: 0,
                       left: 0,
@@ -558,12 +648,7 @@ Widget _buildRelatedProductsPlaceholder(Product product) {
                         ),
                         child: Row(
                           children: [
-                           
-                           
-                           
-      
-                            // quantity
-                          
+                            // quantitY
 Container(
   width: 120, 
   // optional: fixes height so it looks neat

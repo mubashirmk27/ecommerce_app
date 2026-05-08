@@ -29,7 +29,7 @@ class CustmrAdsService {
         throw Exception('Unexpected response format');
       }
     } catch (e) {
-      print('❌ Error fetching trending tags: $e');
+      print(' Error fetching trending tags: $e');
       rethrow;
     }
   }

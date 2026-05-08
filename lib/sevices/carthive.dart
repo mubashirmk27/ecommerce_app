@@ -1,5 +1,6 @@
+import 'package:flutter_ecommerce_app/about/models/my_order.dart';
 import 'package:hive/hive.dart';
-part 'carthive.g.dart'; 
+
 
 @HiveType(typeId: 0)
 class CartItem {
@@ -32,7 +33,15 @@ class CartItem {
   int? cartId;
 
   @HiveField(9)
-double amount;
+ double amount;
+
+//  @HiveField(10)
+//  bool?  isBatch;
+
+ 
+//  @HiveField(11)
+// Unit?  baseUom;
+
 
   CartItem({
     required this.productId,
@@ -43,7 +52,8 @@ double amount;
     required this.addedAt,
     this.syncedWithApi = false,
     this.cartId,
-    
+    //  this.isBatch,
+    //  this.baseUom,
     
   }): amount = price * quantity; 
 
@@ -59,3 +69,4 @@ double amount;
     };
   }
 }
+

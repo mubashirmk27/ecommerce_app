@@ -16,7 +16,7 @@ class _AlertScreenState extends State<AlertScreen> {
            appBar: AppBar(
             title: Text('Notifications',style: TextStyle(color: Colors.white,fontWeight: FontWeight.bold),),
           automaticallyImplyLeading: false, // Optional: hides default back button
-          toolbarHeight: 80, // ✅ Increase height here
+          toolbarHeight: 80, //  Increase height here
           backgroundColor: Colors.transparent,
           elevation: 0,
           flexibleSpace: Container(
@@ -46,7 +46,7 @@ class _AlertScreenState extends State<AlertScreen> {
         onTap: () {},
         borderRadius: BorderRadius.circular(12),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.end, // ✅ Align to right
+          mainAxisAlignment: MainAxisAlignment.end, //  Align to right
           children: [
             SizedBox(width: 4),
             Column(

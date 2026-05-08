@@ -8,7 +8,9 @@ class AuthService {
   static const String _baseIp = BASE_URL;
   static const String _sendOtpUrl = '$_baseIp/Auth/send-otp';
   static const String _verifyOtpUrl = '$_baseIp/Auth/verify-otp';
-  static const String _refreshUrl = '$_baseIp/Auth/token/refresh/';
+ static const String _refreshUrl = '$_baseIp/Api/token/refresh/';
+ 
+
 
   final Dio _dio = Dio();
   Future<bool> isLoggedIn() async {
@@ -53,9 +55,11 @@ class AuthService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         String token = response.data['token']['access'];
+         String refresh = response.data['token']['refresh'];
+        debugPrint("Saved refresh token: $refresh");
 
 
-        await _saveToken(token);
+        await _saveToken(token, refresh);
         _showSnackbar(context, 'Login successful!', Colors.green);
         return true;
       } else {
@@ -74,9 +78,13 @@ class AuthService {
     );
   }
 
-  Future<void> _saveToken(String token) async {
+
+
+
+  Future<void> _saveToken(String token,String refresh) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('access_token', token);
+     await prefs.setString('refresh_token', refresh);
   }
 
   Future<String?> getToken() async {
@@ -125,15 +133,27 @@ Future<bool> refreshAccessToken() async {
   final prefs = await SharedPreferences.getInstance();
   final refreshToken = prefs.getString('refresh_token');
 
-  if (refreshToken == null) return false;
+  debugPrint("🔍 Using refresh token: $refreshToken");
+
+  if (refreshToken == null) {
+    debugPrint(" No refresh token found");
+    return false;
+  }
 
   try {
+    debugPrint("📡 Sending refresh request → $_refreshUrl");
+    debugPrint("📨 Body: { refresh: $refreshToken }");
+
     final response = await _dio.post(
       _refreshUrl,
-      data: {"refresh": refreshToken},
+      data: {"refresh": refreshToken},   //  CORRECT
       options: Options(headers: {'Content-Type': 'application/json'}),
     );
-   debugPrint('🔁 Refresh Response: ${response.data}');
+   print("REFRESH URL => $_refreshUrl");
+
+    debugPrint("🔁 Refresh Response Status: ${response.statusCode}");
+    debugPrint("🔁 Refresh Response Body: ${response.data}");
+
     if (response.statusCode == 200) {
       String newAccessToken = response.data['access'];
       await prefs.setString('access_token', newAccessToken);
@@ -155,6 +175,8 @@ Future<Response> getWithToken(String url) async {
   final prefs = await SharedPreferences.getInstance();
   String? token = prefs.getString('access_token');
 
+    debugPrint("🔎 GET Request → $url");
+    debugPrint("🔐 Using Access Token: $token");
   try {
     final response = await _dio.get(
       url,
@@ -176,7 +198,103 @@ Future<Response> getWithToken(String url) async {
     rethrow;
   }
 }
+// POST with Token (supports refresh token)
+Future<Response> postWithToken(String url, dynamic data) async {
+  final prefs = await SharedPreferences.getInstance();
+  String? token = prefs.getString('access_token');
 
+  debugPrint("📨 POST → $url");
+  debugPrint("🔐 Access Token: $token");
+
+  try {
+    final response = await _dio.post(
+      url,
+      data: data,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return response;
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 401) {
+      bool refreshed = await refreshAccessToken();
+      if (refreshed) {
+        String? newToken = prefs.getString('access_token');
+
+        final retryResponse = await _dio.post(
+          url,
+          data: data,
+          options: Options(headers: {'Authorization': 'Bearer $newToken'}),
+        );
+        return retryResponse;
+      }
+    }
+    rethrow;
+  }
+}
+
+
+// DELETE with token
+Future<Response> deleteWithToken(String url) async {
+  final prefs = await SharedPreferences.getInstance();
+  String? token = prefs.getString('access_token');
+
+  debugPrint("🗑 DELETE → $url");
+  debugPrint("🔐 Using token: $token");
+
+  try {
+    final response = await _dio.delete(
+      url,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return response;
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 401) {
+      bool refreshed = await refreshAccessToken();
+      if (refreshed) {
+        String? newToken = prefs.getString('access_token');
+
+        final retryResponse = await _dio.delete(
+          url,
+          options: Options(headers: {'Authorization': 'Bearer $newToken'}),
+        );
+
+        return retryResponse;
+      }
+    }
+    rethrow;
+  }
+}
+
+Future<Response> putWithToken(String url, dynamic data) async {
+  final prefs = await SharedPreferences.getInstance();
+  String? token = prefs.getString('access_token');
+
+  debugPrint("✏️ PUT → $url");
+  debugPrint("🔐 Access Token: $token");
+
+  try {
+    final response = await _dio.put(
+      url,
+      data: data,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return response;
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 401) {
+      bool refreshed = await refreshAccessToken();
+      if (refreshed) {
+        String? newToken = prefs.getString('access_token');
+
+        final retryResponse = await _dio.put(
+          url,
+          data: data,
+          options: Options(headers: {'Authorization': 'Bearer $newToken'}),
+        );
+        return retryResponse;
+      }
+    }
+    rethrow;
+  }
+}
 
 
 }

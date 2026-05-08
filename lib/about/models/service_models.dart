@@ -48,10 +48,10 @@ class ServiceModels {
           category,
       price: _parsePrice(
         json['price'] ??
-            listPrice['amount'], // ✅ Google Books price
+            listPrice['amount'], //  Google Books price
       ),
       currency: json['currency'] ??
-          listPrice['currencyCode'] ?? // ✅ Google Books currency
+          listPrice['currencyCode'] ?? //  Google Books currency
           'USD',
       thumbnail: json['thumbnail'] ??
           json['image_link'] ?? // Makeup API
